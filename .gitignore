@@ -1,0 +1,68 @@
+# ── Python 기본 ─────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ── C 확장 / 빌드 ───────────────────────────
+*.so
+*.pyd
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ── 가상환경 ───────────────────────────────
+.env
+.venv
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# ── 패키지 매니저 ──────────────────────────
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ── 테스트 / 커버리지 ───────────────────────
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+pytest_cache/
+
+# ── Jupyter Notebook ──────────────────────
+.ipynb_checkpoints
+
+# ── IDE / 에디터 ──────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── OS 파일 ───────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── 로그 / 임시 파일 ──────────────────────
+*.log
+*.tmp
+*.bak
+
+# ── 환경변수 / 비밀정보 ────────────────────
+.env.*
+!.env.example
+
+# ── SQLite ───────────────────────────────
+*.sqlite3
+*.db
+
+# ── PyQt 관련 (빌드 결과물) ────────────────
+*.qm
+*.qrc.py
+
+# ── 기타 ─────────────────────────────────
+*.pid
+*.seed

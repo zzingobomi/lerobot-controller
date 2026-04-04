@@ -1,0 +1,15 @@
+[project]
+name = "robot-controller"
+version = "0.1.0"
+description = "robot controller project"
+requires-python = ">=3.10"
+
+dependencies = [
+  "dynamixel-sdk",
+  "pyserial",
+  "pyqt5==5.15.10",
+  "pyqt5-qt5==5.15.2",
+  "opencv-python>=4.13.0.92",
+]
+
+[tool.uv]
