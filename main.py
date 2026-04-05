@@ -1,135 +1,121 @@
 import sys
+import json
+import os
 import serial.tools.list_ports
 
 from PyQt5.QtWidgets import (
     QApplication,
-    QComboBox,
     QMainWindow,
-    QPushButton,
+    QMessageBox,
     QSlider,
-    QSpinBox,
+    QDoubleSpinBox,
     QLabel,
+    QPushButton,
+    QGridLayout,
+    QWidget,
+    QFrame,
 )
-from PyQt5.QtCore import QThread, pyqtSignal
-
+from PyQt5.QtCore import QThread, QTimer, pyqtSignal, Qt
+from PyQt5.QtGui import QCloseEvent
 
 from gui import Ui_MainWindow
-from dynamixel_controller import DynamixelController
+from dynamixel_controller import DynamixelController, JOINT_CONFIG
 from monitor_thread import MonitorThread
 
-# ── 색상 ───────────────────────────────────────────────────────────────
-BG = "#0d1117"
-PANEL = "#161b22"
-CARD = "#21262d"
-BORDER = "#30363d"
-ACCENT = "#f78166"
-GREEN = "#3fb950"
-CYAN = "#79c0ff"
-YELLOW = "#d29922"
-TEXT = "#e6edf3"
-TEXT_DIM = "#8b949e"
+# ── One Dark palette ───────────────────────────────────────────────────
+BG = "#111318"
+PANEL = "#1c1f26"
+CARD = "#252932"
+BORDER = "#2e3340"
+ACCENT = "#e06c75"
+GREEN = "#98c379"
+CYAN = "#61afef"
+YELLOW = "#e5c07b"
+TEXT = "#abb2bf"
+DIM = "#4b5263"
+
+HOME_FILE = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "home_positions.json"
+)
 
 STYLE = f"""
-* {{
-    font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
-    font-size: 13px;
-    color: {TEXT};
-}}
+* {{ font-family: 'Segoe UI', 'Malgun Gothic', sans-serif; font-size: 13px; color: {TEXT}; }}
 QMainWindow, QWidget {{ background-color: {BG}; }}
+
 QGroupBox {{
-    background-color: {PANEL};
-    border: 1px solid {BORDER};
-    border-radius: 8px;
-    margin-top: 14px;
-    padding: 10px 8px 8px 8px;
+    background-color: {PANEL}; border: 1px solid {BORDER};
+    border-radius: 6px; margin-top: 10px;
 }}
 QGroupBox::title {{
-    subcontrol-origin: margin;
-    left: 12px; padding: 0 6px;
-    color: {TEXT_DIM}; font-size: 11px; font-weight: bold; letter-spacing: 1px;
+    subcontrol-origin: margin; left: 10px; padding: 0 4px;
+    color: {DIM}; font-size: 10px; font-weight: bold; letter-spacing: 1.5px;
 }}
-QPushButton {{
-    background-color: {CARD}; color: {TEXT};
-    border: 1px solid {BORDER}; border-radius: 6px; padding: 6px 14px;
-}}
-QPushButton:hover    {{ background-color: #30363d; border-color: {CYAN}; }}
-QPushButton:pressed  {{ background-color: {CYAN}; color: #000; }}
-QPushButton:disabled {{ color: {TEXT_DIM}; background-color: #0d1117; }}
 
-QPushButton#btnConnect       {{ background:{ACCENT}; color:#000; font-weight:bold; border:none; }}
-QPushButton#btnConnect:hover  {{ background:#ff9580; }}
-QPushButton#btnGoAll          {{ background:{GREEN}; color:#000; font-weight:bold; border:none; }}
-QPushButton#btnGoAll:hover    {{ background:#56d364; }}
-QPushButton#btnHome           {{ color:{GREEN}; border:1px solid {GREEN}; font-weight:bold; }}
-QPushButton#btnHome:hover     {{ background:{GREEN}; color:#000; }}
-QPushButton#btnTorqueOff      {{ color:{YELLOW}; border:1px solid {YELLOW}; font-weight:bold; }}
-QPushButton#btnTorqueOff:hover {{ background:{YELLOW}; color:#000; }}
-QPushButton#btnTorqueOn       {{ color:{GREEN}; border:1px solid {GREEN}; font-weight:bold; }}
-QPushButton#btnTorqueOn:hover  {{ background:{GREEN}; color:#000; }}
+QPushButton {{
+    background: {CARD}; color: {TEXT};
+    border: 1px solid {BORDER}; border-radius: 5px;
+    padding: 4px 12px; min-height: 26px;
+}}
+QPushButton:hover    {{ background: #2e3340; border-color: {CYAN}; }}
+QPushButton:pressed  {{ background: {CYAN}; color: {BG}; }}
+QPushButton:disabled {{ color: {DIM}; background: {BG}; border-color: {BORDER}; }}
+
+QPushButton#btnConnect      {{ background: {ACCENT}; color: {BG}; font-weight: bold; border: none; }}
+QPushButton#btnConnect:hover {{ background: #e88892; }}
+QPushButton#btnGoAll        {{ color: {GREEN}; }}
+QPushButton#btnGoAll:hover   {{ background: {GREEN}; color: {BG}; border-color: {GREEN}; }}
+QPushButton#btnHome         {{ color: {GREEN}; }}
+QPushButton#btnHome:hover    {{ background: {GREEN}; color: {BG}; border-color: {GREEN}; }}
+QPushButton#btnSetHome      {{ color: {YELLOW}; }}
+QPushButton#btnSetHome:hover {{ background: {YELLOW}; color: {BG}; border-color: {YELLOW}; }}
 
 QPushButton#btnGoJ1, QPushButton#btnGoJ2, QPushButton#btnGoJ3,
 QPushButton#btnGoJ4, QPushButton#btnGoJ5, QPushButton#btnGoJ6 {{
-    color:{GREEN}; border:1px solid {GREEN}; font-weight:bold; padding:4px;
+    color: {CYAN}; padding: 3px 6px; min-height: 22px;
 }}
 QPushButton#btnGoJ1:hover, QPushButton#btnGoJ2:hover, QPushButton#btnGoJ3:hover,
 QPushButton#btnGoJ4:hover, QPushButton#btnGoJ5:hover, QPushButton#btnGoJ6:hover {{
-    background:{GREEN}; color:#000;
+    background: {CYAN}; color: {BG}; border-color: {CYAN};
 }}
 
-QSlider::groove:horizontal {{ height:6px; background:{BORDER}; border-radius:3px; }}
+QSlider::groove:horizontal {{ height: 4px; background: {BORDER}; border-radius: 2px; }}
 QSlider::handle:horizontal {{
-    background:{CYAN}; width:16px; height:16px;
-    margin:-5px 0; border-radius:8px; border:2px solid {BG};
+    background: {CYAN}; width: 13px; height: 13px; margin: -5px 0; border-radius: 7px;
 }}
-QSlider::sub-page:horizontal {{ background:{CYAN}; border-radius:3px; }}
-QSlider:disabled::handle:horizontal {{ background:{BORDER}; }}
+QSlider::sub-page:horizontal {{ background: #2d4a6e; border-radius: 2px; }}
+QSlider:disabled::handle:horizontal {{ background: {BORDER}; }}
 
 QDoubleSpinBox, QComboBox {{
-    background-color:{CARD}; border:1px solid {BORDER};
-    border-radius:6px; padding:4px 8px;
+    background: {CARD}; border: 1px solid {BORDER};
+    border-radius: 5px; padding: 3px 6px;
 }}
-QDoubleSpinBox:focus, QComboBox:focus {{ border-color:{CYAN}; }}
-QDoubleSpinBox:disabled {{ color:{TEXT_DIM}; background:#0d1117; }}
-QComboBox::drop-down {{ border:none; width:20px; }}
-QComboBox QAbstractItemView {{ background:{PANEL}; selection-background-color:{CARD}; }}
+QDoubleSpinBox:focus, QComboBox:focus {{ border-color: {CYAN}; }}
+QDoubleSpinBox:disabled {{ color: {DIM}; background: {BG}; }}
+QComboBox::drop-down {{ border: none; width: 16px; }}
+QComboBox QAbstractItemView {{ background: {PANEL}; selection-background-color: {CARD}; }}
 
-QCheckBox {{ color:{TEXT_DIM}; spacing:6px; }}
+QCheckBox {{ color: {DIM}; spacing: 5px; }}
 QCheckBox::indicator {{
-    width:16px; height:16px;
-    border:1px solid {BORDER}; border-radius:4px; background:{CARD};
+    width: 14px; height: 14px; border: 1px solid {BORDER}; border-radius: 3px; background: {CARD};
 }}
-QCheckBox::indicator:checked {{ background:{CYAN}; border-color:{CYAN}; }}
+QCheckBox::indicator:checked {{ background: {CYAN}; border-color: {CYAN}; }}
 
-QLabel#lblTitle {{
-    color:{ACCENT}; font-size:18px; font-weight:bold; letter-spacing:3px;
-}}
-QLabel#lblNumJ1, QLabel#lblNumJ2, QLabel#lblNumJ3,
-QLabel#lblNumJ4, QLabel#lblNumJ5, QLabel#lblNumJ6 {{
-    color:{CYAN}; font-size:15px; font-weight:bold;
-}}
-QLabel#lblModelJ1, QLabel#lblModelJ2, QLabel#lblModelJ3,
-QLabel#lblModelJ4, QLabel#lblModelJ5, QLabel#lblModelJ6 {{
-    color:{TEXT_DIM}; font-size:11px;
-    border:1px solid {BORDER}; border-radius:4px; padding:2px; background:{CARD};
-}}
-QLabel#lblMinJ1, QLabel#lblMinJ2, QLabel#lblMinJ3,
-QLabel#lblMinJ4, QLabel#lblMinJ5, QLabel#lblMinJ6,
-QLabel#lblMaxJ1, QLabel#lblMaxJ2, QLabel#lblMaxJ3,
-QLabel#lblMaxJ4, QLabel#lblMaxJ5, QLabel#lblMaxJ6,
-QLabel#hdrId, QLabel#hdrModel, QLabel#hdrMin, QLabel#hdrSlider,
-QLabel#hdrMax, QLabel#hdrTarget, QLabel#hdrCurrent, QLabel#hdrGo {{
-    color:{TEXT_DIM}; font-size:11px; font-weight:bold;
-}}
-QLabel#lblCurJ1, QLabel#lblCurJ2, QLabel#lblCurJ3,
-QLabel#lblCurJ4, QLabel#lblCurJ5, QLabel#lblCurJ6 {{
-    font-size:13px; font-weight:bold;
-    background:{BG}; border:1px solid {BORDER}; border-radius:5px; padding:3px;
-}}
+QLabel#lblTitle {{ color: {TEXT}; font-size: 14px; font-weight: bold; letter-spacing: 2px; }}
+
 QStatusBar {{
-    background:{PANEL}; color:{TEXT_DIM};
-    font-size:11px; border-top:1px solid {BORDER}; padding:2px 8px;
+    background: {PANEL}; color: {DIM}; font-size: 11px;
+    border-top: 1px solid {BORDER}; padding: 2px 8px;
 }}
 """
+
+_TORQUE_OFF_STYLE = (
+    f"color:{YELLOW}; background:{CARD}; border:1px solid {BORDER}; "
+    f"border-radius:5px; padding:4px 12px; min-height:26px;"
+)
+_TORQUE_ON_STYLE = (
+    f"color:{GREEN}; background:{CARD}; border:1px solid {BORDER}; "
+    f"border-radius:5px; padding:4px 12px; min-height:26px;"
+)
 
 
 # ── 연결 스레드 ────────────────────────────────────────────────────────
@@ -149,17 +135,6 @@ class ConnectThread(QThread):
         self.done.emit(ok2, msg2 if not ok2 else "OK")
 
 
-# ── 관절 위젯 이름 매핑 ────────────────────────────────────────────────
-JOINT_WIDGETS = {
-    1: {"slider": "sliderJ1", "spin": "spinJ1", "cur": "lblCurJ1", "go": "btnGoJ1"},
-    2: {"slider": "sliderJ2", "spin": "spinJ2", "cur": "lblCurJ2", "go": "btnGoJ2"},
-    3: {"slider": "sliderJ3", "spin": "spinJ3", "cur": "lblCurJ3", "go": "btnGoJ3"},
-    4: {"slider": "sliderJ4", "spin": "spinJ4", "cur": "lblCurJ4", "go": "btnGoJ4"},
-    5: {"slider": "sliderJ5", "spin": "spinJ5", "cur": "lblCurJ5", "go": "btnGoJ5"},
-    6: {"slider": "sliderJ6", "spin": "spinJ6", "cur": "lblCurJ6", "go": "btnGoJ6"},
-}
-
-
 # ── 메인 윈도우 ────────────────────────────────────────────────────────
 class MainWindow(QMainWindow):
 
@@ -172,70 +147,223 @@ class MainWindow(QMainWindow):
         self.monitor: MonitorThread | None = None
         self._conn_thread: ConnectThread | None = None
         self._torque_on = False
-        self._block = {
-            jn: False for jn in JOINT_WIDGETS
-        }  # 슬라이더/스핀박스 상호 업데이트 시그널 차단용
+        self._block = {jn: False for jn in JOINT_CONFIG}
 
+        # 관절별 debounce 타이머 (실시간 제어용)
+        self._timers: dict[int, QTimer] = {}
+        for jn in JOINT_CONFIG:
+            t = QTimer()
+            t.setSingleShot(True)
+            t.setInterval(50)
+            t.timeout.connect(lambda n=jn: self._send_rt(n))
+            self._timers[jn] = t
+
+        self._sliders: dict[int, QSlider] = {}
+        self._spins: dict[int, QDoubleSpinBox] = {}
+        self._cur_lbls: dict[int, QLabel] = {}
+
+        self._home_positions = self._load_home()
+
+        self._build_joint_grid()
         self._connect_signals()
         self.setStyleSheet(STYLE)
         self._refresh_ports()
         self._set_connected(False)
 
-    # ── 헬퍼: ui 위젯 접근 ───────────────────────────────────────────
-    def _slider(self, jn: int) -> QSlider:
-        return getattr(self.ui, JOINT_WIDGETS[jn]["slider"])
+    # ── Home 저장/불러오기 ────────────────────────────────────────────
+    def _load_home(self) -> dict[int, float]:
+        if os.path.exists(HOME_FILE):
+            try:
+                with open(HOME_FILE) as f:
+                    return {int(k): float(v) for k, v in json.load(f).items()}
+            except Exception:
+                pass
+        return {jn: 0.0 for jn in JOINT_CONFIG}
 
-    def _spin(self, jn: int) -> QSpinBox:
-        return getattr(self.ui, JOINT_WIDGETS[jn]["spin"])
+    def _save_home(self):
+        try:
+            with open(HOME_FILE, "w") as f:
+                json.dump(
+                    {str(k): v for k, v in self._home_positions.items()}, f, indent=2
+                )
+        except Exception as e:
+            self.statusBar().showMessage(f"❌ Home 저장 실패: {e}")
 
-    def _cur_lbl(self, jn: int) -> QLabel:
-        return getattr(self.ui, JOINT_WIDGETS[jn]["cur"])
+    # ── Joint 그리드 ─────────────────────────────────────────────────
+    def _build_joint_grid(self):
+        grid = QGridLayout()
+        grid.setSpacing(5)
+        grid.setContentsMargins(4, 2, 4, 4)
 
-    def _get_angle(self, jn: int) -> float:
-        return self._spin(jn).value()
+        # 0:ID  1:Model  2:Min  3:Slider  4:Max  5:Target  6:Current  7:GO
+        grid.setColumnMinimumWidth(0, 32)  # ID
+        grid.setColumnMinimumWidth(1, 60)  # Model
+        grid.setColumnMinimumWidth(2, 38)  # Min
+        grid.setColumnStretch(3, 1)  # Slider
+        grid.setColumnMinimumWidth(4, 38)  # Max
+        grid.setColumnMinimumWidth(5, 88)  # Target spinbox
+        grid.setColumnMinimumWidth(6, 80)  # Current label
+        grid.setColumnMinimumWidth(7, 38)  # GO button
+
+        def _hdr(text, align=Qt.AlignmentFlag.AlignCenter) -> QLabel:
+            lbl = QLabel(text)
+            lbl.setAlignment(align)
+            lbl.setStyleSheet(
+                f"color:{DIM}; font-size:10px; font-weight:bold; letter-spacing:0.5px;"
+            )
+            return lbl
+
+        # 헤더 행
+        grid.addWidget(_hdr("ID"), 0, 0)
+        grid.addWidget(_hdr("MODEL"), 0, 1)
+        grid.addWidget(
+            _hdr("MIN", Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter),
+            0,
+            2,
+        )
+        grid.addWidget(_hdr("── POSITION ──"), 0, 3)
+        grid.addWidget(
+            _hdr("MAX", Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
+            0,
+            4,
+        )
+        grid.addWidget(_hdr("TARGET"), 0, 5)
+        grid.addWidget(_hdr("CURRENT"), 0, 6)
+        grid.addWidget(QLabel(""), 0, 7)
+
+        sep = QFrame()
+        sep.setFrameShape(QFrame.HLine)
+        sep.setStyleSheet(f"color:{BORDER}; margin:0px;")
+        grid.addWidget(sep, 1, 0, 1, 8)
+
+        # 관절 행
+        for jn, cfg in JOINT_CONFIG.items():
+            row = jn + 1
+
+            # ID
+            id_lbl = QLabel(f"J{jn}")
+            id_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            id_lbl.setStyleSheet(f"color:{CYAN}; font-weight:bold; font-size:14px;")
+            grid.addWidget(id_lbl, row, 0)
+
+            # Model
+            model_lbl = QLabel(cfg["model"])
+            model_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            model_lbl.setStyleSheet(
+                f"color:{DIM}; font-size:11px; "
+                f"border:1px solid {BORDER}; border-radius:3px; "
+                f"padding:1px 4px; background:{CARD};"
+            )
+            grid.addWidget(model_lbl, row, 1)
+
+            # Min label
+            min_lbl = QLabel(f"{cfg['min_angle']:.0f}°")
+            min_lbl.setAlignment(
+                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+            )
+            min_lbl.setStyleSheet(f"color:{DIM}; font-size:11px;")
+            grid.addWidget(min_lbl, row, 2)
+
+            # Slider
+            slider = QSlider(Qt.Horizontal)
+            slider.setMinimum(int(cfg["min_angle"] * 10))
+            slider.setMaximum(int(cfg["max_angle"] * 10))
+            slider.setValue(0)
+            self._sliders[jn] = slider
+            grid.addWidget(slider, row, 3)
+
+            # Max label
+            max_lbl = QLabel(f"{cfg['max_angle']:.0f}°")
+            max_lbl.setAlignment(
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+            )
+            max_lbl.setStyleSheet(f"color:{DIM}; font-size:11px;")
+            grid.addWidget(max_lbl, row, 4)
+
+            # Target spinbox
+            spin = QDoubleSpinBox()
+            spin.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            spin.setSuffix("°")
+            spin.setDecimals(1)
+            spin.setMinimum(cfg["min_angle"])
+            spin.setMaximum(cfg["max_angle"])
+            spin.setSingleStep(1.0)
+            self._spins[jn] = spin
+            grid.addWidget(spin, row, 5)
+
+            # Current label
+            cur_lbl = QLabel("--.-°")
+            cur_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            cur_lbl.setObjectName(f"lblCurJ{jn}")
+            cur_lbl.setStyleSheet(
+                f"font-size:13px; font-weight:bold; background:{BG}; "
+                f"border:1px solid {BORDER}; border-radius:4px; padding:2px 6px;"
+            )
+            self._cur_lbls[jn] = cur_lbl
+            grid.addWidget(cur_lbl, row, 6)
+
+            # GO button
+            go_btn = QPushButton("GO")
+            go_btn.setObjectName(f"btnGoJ{jn}")
+            go_btn.setFixedWidth(38)
+            go_btn.clicked.connect(
+                lambda _, n=jn: self._move_single(n, self._spins[n].value())
+            )
+            grid.addWidget(go_btn, row, 7)
+
+        container = QWidget()
+        container.setLayout(grid)
+        self.ui.jointsLayout.addWidget(container)
 
     # ── 시그널 연결 ──────────────────────────────────────────────────
     def _connect_signals(self):
         self.ui.btnRefresh.clicked.connect(self._refresh_ports)
         self.ui.btnConnect.clicked.connect(self._toggle_connect)
         self.ui.btnTorque.clicked.connect(self._toggle_torque)
+        self.ui.btnGoAll.clicked.connect(self._move_all)
+        self.ui.btnHome.clicked.connect(self._go_home)
+        self.ui.btnSetHome.clicked.connect(self._set_home)
+        self.ui.chkLive.stateChanged.connect(self._on_live_changed)
 
-        for jn in JOINT_WIDGETS:
-            self._slider(jn).valueChanged.connect(lambda v, n=jn: self._on_slider(n, v))
-            self._spin(jn).valueChanged.connect(lambda v, n=jn: self._on_spin(n, v))
-            getattr(self.ui, JOINT_WIDGETS[jn]["go"]).clicked.connect(
-                lambda _, n=jn: self._move_single(n, self._get_angle(n))
+        for jn in JOINT_CONFIG:
+            self._sliders[jn].valueChanged.connect(
+                lambda v, n=jn: self._on_slider(n, v)
             )
+            self._spins[jn].valueChanged.connect(lambda v, n=jn: self._on_spin(n, v))
 
     # ── 슬라이더 / 스핀박스 동기화 ──────────────────────────────────
     def _on_slider(self, jn: int, val: int):
         if self._block[jn]:
             return
         self._block[jn] = True
-        self._spin(jn).setValue(val / 10.0)
+        self._spins[jn].setValue(val / 10.0)
         self._block[jn] = False
+        if self.ui.chkLive.isChecked():
+            self._timers[jn].start()
 
-    def _on_spin(self, jn: int, val: int):
+    def _on_spin(self, jn: int, val: float):
         if self._block[jn]:
             return
         self._block[jn] = True
-        self._slider(jn).setValue(int(val * 10))
+        self._sliders[jn].setValue(int(val * 10))
         self._block[jn] = False
+        if self.ui.chkLive.isChecked():
+            self._timers[jn].start()
+
+    def _send_rt(self, jn: int):
+        self._move_single(jn, self._spins[jn].value())
 
     # ── 연결 ─────────────────────────────────────────────────────────
     def _refresh_ports(self):
         self.ui.comboPort.clear()
         ports = serial.tools.list_ports.comports()
-        port_names = [p.device for p in ports]
-        self.ui.comboPort.addItems(port_names or ["(없음)"])
-
-        # Dynamixel / USB 장치 자동 선택
+        names = [p.device for p in ports]
+        self.ui.comboPort.addItems(names or ["(없음)"])
         for p in ports:
             if "USB" in p.description or "Dynamixel" in p.description:
                 self.ui.comboPort.setCurrentText(p.device)
                 return
-
-        if port_names:
+        if names:
             self.ui.comboPort.setCurrentIndex(0)
 
     def _toggle_connect(self):
@@ -247,11 +375,9 @@ class MainWindow(QMainWindow):
     def _connect(self):
         port = self.ui.comboPort.currentText()
         baud = int(self.ui.comboBaud.currentText())
-
         self.ui.btnConnect.setEnabled(False)
         self.ui.btnConnect.setText("연결 중...")
         self.statusBar().showMessage(f"⏳ {port} 연결 중...")
-
         self.controller = DynamixelController(port, baud)
         self._conn_thread = ConnectThread(self.controller)
         self._conn_thread.done.connect(self._on_connect_done)
@@ -264,7 +390,6 @@ class MainWindow(QMainWindow):
             self.ui.btnConnect.setText("CONNECT")
             self.statusBar().showMessage(f"❌ 연결 실패: {msg}")
             return
-
         self._torque_on = True
         self.monitor = MonitorThread(self.controller, 100)
         self.monitor.position_updated.connect(self._on_positions)
@@ -276,6 +401,10 @@ class MainWindow(QMainWindow):
         )
 
     def _disconnect(self):
+        if self.monitor:
+            self.monitor.quit()
+            self.monitor.wait(500)
+            self.monitor = None
         if self.controller:
             self.controller.disconnect()
             self.controller = None
@@ -285,20 +414,17 @@ class MainWindow(QMainWindow):
 
     def _set_connected(self, on: bool):
         self.ui.btnConnect.setText("DISCONNECT" if on else "CONNECT")
-        self._update_state_label(on)
-
-    def _update_state_label(self, on: bool):
         if on:
             self.ui.lblState.setText("● CONNECTED")
             self.ui.lblState.setStyleSheet(
-                f"color:{GREEN}; font-size:13px; font-weight:bold;"
-                f"background:#0d2118; border:1px solid {GREEN}; border-radius:6px; padding:4px 10px;"
+                f"color:{GREEN}; font-size:11px; font-weight:bold; "
+                f"background:#0e1f15; border:1px solid {GREEN}; border-radius:4px; padding:3px 10px;"
             )
         else:
             self.ui.lblState.setText("● DISCONNECTED")
             self.ui.lblState.setStyleSheet(
-                f"color:{ACCENT}; font-size:13px; font-weight:bold;"
-                f"background:#1a0d0d; border:1px solid {ACCENT}; border-radius:6px; padding:4px 10px;"
+                f"color:{ACCENT}; font-size:11px; font-weight:bold; "
+                f"background:#1f0e0e; border:1px solid {ACCENT}; border-radius:4px; padding:3px 10px;"
             )
 
     # ── 모터 제어 ─────────────────────────────────────────────────────
@@ -309,9 +435,35 @@ class MainWindow(QMainWindow):
     def _move_all(self):
         if not self.controller:
             return
-        angles = {jn: self._get_angle(jn) for jn in JOINT_WIDGETS}
+        angles = {jn: self._spins[jn].value() for jn in JOINT_CONFIG}
         ok, msg = self.controller.write_positions(angles)
         self.statusBar().showMessage("✔ GO ALL" if ok else f"❌ {msg}")
+
+    def _go_home(self):
+        if not self.controller:
+            return
+        if not self._torque_on:
+            QMessageBox.warning(self, "경고", "토크가 꺼져 있습니다.")
+            return
+
+        for jn, angle in self._home_positions.items():
+            self._spins[jn].setValue(angle)
+        ok, msg = self.controller.write_positions(self._home_positions)
+        self.statusBar().showMessage("✔ HOME으로 이동" if ok else f"❌ {msg}")
+
+    def _set_home(self):
+        if not self.controller:
+            return
+        angles = self.controller.read_all_positions()
+        if angles is None:
+            self.statusBar().showMessage("❌ 현재 위치 읽기 실패")
+            return
+        self._home_positions = {jn: a for jn, a in angles.items() if a is not None}
+        self._save_home()
+        summary = "  ".join(
+            f"J{jn}: {a:+.1f}°" for jn, a in self._home_positions.items()
+        )
+        self.statusBar().showMessage(f"📍 HOME 저장됨  —  {summary}")
 
     def _toggle_torque(self):
         if not self.controller:
@@ -320,7 +472,7 @@ class MainWindow(QMainWindow):
             self.controller.torque_all_off()
             self._torque_on = False
             self.ui.btnTorque.setText("✔  TORQUE ON")
-            self.ui.btnTorque.setObjectName("btnTorqueOn")
+            self.ui.btnTorque.setStyleSheet(_TORQUE_ON_STYLE)
             self.statusBar().showMessage(
                 "⚠ 토크 OFF — 모터를 손으로 움직일 수 있습니다."
             )
@@ -328,24 +480,29 @@ class MainWindow(QMainWindow):
             self.controller.torque_all_on()
             self._torque_on = True
             self.ui.btnTorque.setText("⚠  TORQUE OFF")
-            self.ui.btnTorque.setObjectName("btnTorqueOff")
+            self.ui.btnTorque.setStyleSheet(_TORQUE_OFF_STYLE)
             self.statusBar().showMessage("✔ 토크 ON")
+
+    def _on_live_changed(self, state: int):
+        if state != Qt.CheckState.Checked:
+            for t in self._timers.values():
+                t.stop()
 
     # ── 위치 업데이트 ─────────────────────────────────────────────────
     def _on_positions(self, angles: dict):
         for jn, angle in angles.items():
-            if jn not in JOINT_WIDGETS:
+            if jn not in self._cur_lbls:
                 continue
-            lbl = self._cur_lbl(jn)
+            lbl = self._cur_lbls[jn]
             if angle is None:
                 lbl.setText("ERR")
                 color = ACCENT
             else:
                 lbl.setText(f"{angle:+.1f}°")
-                color = YELLOW if abs(angle - self._get_angle(jn)) > 3.0 else GREEN
+                color = YELLOW if abs(angle - self._spins[jn].value()) > 3.0 else GREEN
             lbl.setStyleSheet(
-                f"color:{color}; font-size:13px; font-weight:bold;"
-                f"background:{BG}; border:1px solid {BORDER}; border-radius:5px; padding:3px;"
+                f"color:{color}; font-size:13px; font-weight:bold; "
+                f"background:{BG}; border:1px solid {BORDER}; border-radius:4px; padding:2px 6px;"
             )
 
     def _on_conn_lost(self):
@@ -353,6 +510,10 @@ class MainWindow(QMainWindow):
         self._set_connected(False)
         self.monitor = None
         self.controller = None
+
+    def closeEvent(self, event: QCloseEvent):
+        self._disconnect()
+        event.accept()
 
 
 if __name__ == "__main__":

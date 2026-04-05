@@ -1,37 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
  <class>MainWindow</class>
+
  <widget class="QMainWindow" name="MainWindow">
   <property name="geometry">
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>900</width>
-    <height>700</height>
+    <width>960</width>
+    <height>600</height>
    </rect>
   </property>
+
   <property name="minimumSize">
    <size>
     <width>900</width>
-    <height>700</height>
+    <height>540</height>
    </size>
   </property>
+
   <property name="windowTitle">
    <string>Robot Controller</string>
   </property>
+
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="rootLayout">
-    <property name="spacing">
-     <number>8</number>
-    </property>
-    <property name="contentsMargins" stdset="0">
-     <number>10</number>
-    </property>
+
+    <!-- Header -->
     <item>
      <layout class="QHBoxLayout" name="headerLayout">
-      <property name="contentsMargins" stdset="0">
-       <number>0</number>
-      </property>
+
       <item>
        <widget class="QLabel" name="lblTitle">
         <property name="text">
@@ -39,40 +37,41 @@
         </property>
        </widget>
       </item>
+
       <item>
-       <spacer>
+       <spacer name="horizontalSpacer1">
         <property name="orientation">
          <enum>Qt::Horizontal</enum>
         </property>
         <property name="sizeHint" stdset="0">
          <size>
-          <width>0</width>
-          <height>0</height>
+          <width>40</width>
+          <height>20</height>
          </size>
         </property>
        </spacer>
       </item>
+
       <item>
        <widget class="QLabel" name="lblState">
         <property name="text">
-         <string>● DISCONNECTED</string>
-        </property>
-        <property name="alignment">
-         <set>Qt::AlignCenter</set>
+         <string>DISCONNECTED</string>
         </property>
        </widget>
       </item>
+
      </layout>
     </item>
+
+    <!-- Connection -->
     <item>
      <widget class="QGroupBox" name="grpConnection">
       <property name="title">
        <string>CONNECTION</string>
       </property>
+
       <layout class="QHBoxLayout" name="connLayout">
-       <property name="spacing">
-        <number>10</number>
-       </property>
+
        <item>
         <widget class="QLabel" name="lblPort">
          <property name="text">
@@ -80,26 +79,19 @@
          </property>
         </widget>
        </item>
+
        <item>
         <widget class="QComboBox" name="comboPort"/>
        </item>
+
        <item>
         <widget class="QPushButton" name="btnRefresh">
-         <property name="toolTip">
-          <string>포트 새로고침</string>
-         </property>
          <property name="text">
-          <string>↺</string>
+          <string>R</string>
          </property>
         </widget>
        </item>
-       <item>
-        <widget class="QFrame" name="connSep1">
-         <property name="frameShape">
-          <enum>QFrame::VLine</enum>
-         </property>
-        </widget>
-       </item>
+
        <item>
         <widget class="QLabel" name="lblBaud">
          <property name="text">
@@ -107,6 +99,7 @@
          </property>
         </widget>
        </item>
+
        <item>
         <widget class="QComboBox" name="comboBaud">
          <item>
@@ -126,36 +119,15 @@
          </item>
         </widget>
        </item>
-       <item>
-        <spacer>
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>0</width>
-           <height>0</height>
-          </size>
-         </property>
-        </spacer>
-       </item>
+
        <item>
         <widget class="QCheckBox" name="chkLive">
-         <property name="toolTip">
-          <string>슬라이더/스핀박스 변경 즉시 모터로 전송</string>
-         </property>
          <property name="text">
-          <string>실시간 제어 (Live)</string>
+          <string>Live</string>
          </property>
         </widget>
        </item>
-       <item>
-        <widget class="QFrame" name="connSep2">
-         <property name="frameShape">
-          <enum>QFrame::VLine</enum>
-         </property>
-        </widget>
-       </item>
+
        <item>
         <widget class="QPushButton" name="btnConnect">
          <property name="text">
@@ -163,802 +135,72 @@
          </property>
         </widget>
        </item>
+
       </layout>
      </widget>
     </item>
+
+    <!-- Joint -->
     <item>
      <widget class="QGroupBox" name="grpJoints">
       <property name="title">
        <string>JOINT CONTROL</string>
       </property>
-      <layout class="QVBoxLayout" name="jointsLayout">
-       <property name="spacing">
-        <number>2</number>
-       </property>
-       <item>
-        <layout class="QHBoxLayout" name="jointHeaderLayout">
-         <property name="spacing">
-          <number>10</number>
-         </property>
-         <property name="contentsMargins" stdset="0">
-          <number>4</number>
-         </property>
-         <item>
-          <widget class="QLabel" name="hdrId">
-           <property name="text">
-            <string>ID</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="hdrModel">
-           <property name="text">
-            <string>MODEL</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="hdrMin">
-           <property name="text">
-            <string>MIN</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="hdrSlider">
-           <property name="text">
-            <string>← POSITION →</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="hdrMax">
-           <property name="text">
-            <string>MAX</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="hdrTarget">
-           <property name="text">
-            <string>TARGET</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="hdrCurrent">
-           <property name="text">
-            <string>CURRENT</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="hdrGo">
-           <property name="text">
-            <string/>
-           </property>
-          </widget>
-         </item>
-        </layout>
-       </item>
-       <item>
-        <widget class="QFrame" name="sepHeader">
-         <property name="frameShape">
-          <enum>QFrame::HLine</enum>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <layout class="QHBoxLayout" name="rowJ1Layout">
-         <property name="spacing">
-          <number>10</number>
-         </property>
-         <property name="contentsMargins" stdset="0">
-          <number>3</number>
-         </property>
-         <item>
-          <widget class="QLabel" name="lblNumJ1">
-           <property name="text">
-            <string>J1</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblModelJ1">
-           <property name="text">
-            <string>XL430</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblMinJ1">
-           <property name="text">
-            <string>-180°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QSlider" name="sliderJ1">
-           <property name="minimum">
-            <number>-1800</number>
-           </property>
-           <property name="maximum">
-            <number>1800</number>
-           </property>
-           <property name="value">
-            <number>0</number>
-           </property>
-           <property name="orientation">
-            <enum>Qt::Horizontal</enum>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblMaxJ1">
-           <property name="text">
-            <string>180°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QDoubleSpinBox" name="spinJ1">
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-           <property name="suffix">
-            <string>°</string>
-           </property>
-           <property name="decimals">
-            <number>1</number>
-           </property>
-           <property name="minimum">
-            <double>-180.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>180.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>1.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblCurJ1">
-           <property name="text">
-            <string>--.-°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="btnGoJ1">
-           <property name="text">
-            <string>GO</string>
-           </property>
-          </widget>
-         </item>
-        </layout>
-       </item>
-       <item>
-        <layout class="QHBoxLayout" name="rowJ2Layout">
-         <property name="spacing">
-          <number>10</number>
-         </property>
-         <property name="contentsMargins" stdset="0">
-          <number>3</number>
-         </property>
-         <item>
-          <widget class="QLabel" name="lblNumJ2">
-           <property name="text">
-            <string>J2</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblModelJ2">
-           <property name="text">
-            <string>XL430</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblMinJ2">
-           <property name="text">
-            <string>-90°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QSlider" name="sliderJ2">
-           <property name="minimum">
-            <number>-900</number>
-           </property>
-           <property name="maximum">
-            <number>900</number>
-           </property>
-           <property name="value">
-            <number>0</number>
-           </property>
-           <property name="orientation">
-            <enum>Qt::Horizontal</enum>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblMaxJ2">
-           <property name="text">
-            <string>90°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QDoubleSpinBox" name="spinJ2">
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-           <property name="suffix">
-            <string>°</string>
-           </property>
-           <property name="decimals">
-            <number>1</number>
-           </property>
-           <property name="minimum">
-            <double>-90.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>90.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>1.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblCurJ2">
-           <property name="text">
-            <string>--.-°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="btnGoJ2">
-           <property name="text">
-            <string>GO</string>
-           </property>
-          </widget>
-         </item>
-        </layout>
-       </item>
-       <item>
-        <layout class="QHBoxLayout" name="rowJ3Layout">
-         <property name="spacing">
-          <number>10</number>
-         </property>
-         <property name="contentsMargins" stdset="0">
-          <number>3</number>
-         </property>
-         <item>
-          <widget class="QLabel" name="lblNumJ3">
-           <property name="text">
-            <string>J3</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblModelJ3">
-           <property name="text">
-            <string>XL430</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblMinJ3">
-           <property name="text">
-            <string>-90°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QSlider" name="sliderJ3">
-           <property name="minimum">
-            <number>-900</number>
-           </property>
-           <property name="maximum">
-            <number>900</number>
-           </property>
-           <property name="value">
-            <number>0</number>
-           </property>
-           <property name="orientation">
-            <enum>Qt::Horizontal</enum>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblMaxJ3">
-           <property name="text">
-            <string>90°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QDoubleSpinBox" name="spinJ3">
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-           <property name="suffix">
-            <string>°</string>
-           </property>
-           <property name="decimals">
-            <number>1</number>
-           </property>
-           <property name="minimum">
-            <double>-90.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>90.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>1.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblCurJ3">
-           <property name="text">
-            <string>--.-°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="btnGoJ3">
-           <property name="text">
-            <string>GO</string>
-           </property>
-          </widget>
-         </item>
-        </layout>
-       </item>
-       <item>
-        <widget class="QFrame" name="sepMiddle">
-         <property name="frameShape">
-          <enum>QFrame::HLine</enum>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <layout class="QHBoxLayout" name="rowJ4Layout">
-         <property name="spacing">
-          <number>10</number>
-         </property>
-         <property name="contentsMargins" stdset="0">
-          <number>3</number>
-         </property>
-         <item>
-          <widget class="QLabel" name="lblNumJ4">
-           <property name="text">
-            <string>J4</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblModelJ4">
-           <property name="text">
-            <string>XL330</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblMinJ4">
-           <property name="text">
-            <string>-180°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QSlider" name="sliderJ4">
-           <property name="minimum">
-            <number>-1800</number>
-           </property>
-           <property name="maximum">
-            <number>1800</number>
-           </property>
-           <property name="value">
-            <number>0</number>
-           </property>
-           <property name="orientation">
-            <enum>Qt::Horizontal</enum>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblMaxJ4">
-           <property name="text">
-            <string>180°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QDoubleSpinBox" name="spinJ4">
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-           <property name="suffix">
-            <string>°</string>
-           </property>
-           <property name="decimals">
-            <number>1</number>
-           </property>
-           <property name="minimum">
-            <double>-180.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>180.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>1.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblCurJ4">
-           <property name="text">
-            <string>--.-°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="btnGoJ4">
-           <property name="text">
-            <string>GO</string>
-           </property>
-          </widget>
-         </item>
-        </layout>
-       </item>
-       <item>
-        <layout class="QHBoxLayout" name="rowJ5Layout">
-         <property name="spacing">
-          <number>10</number>
-         </property>
-         <property name="contentsMargins" stdset="0">
-          <number>3</number>
-         </property>
-         <item>
-          <widget class="QLabel" name="lblNumJ5">
-           <property name="text">
-            <string>J5</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblModelJ5">
-           <property name="text">
-            <string>XL330</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblMinJ5">
-           <property name="text">
-            <string>-90°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QSlider" name="sliderJ5">
-           <property name="minimum">
-            <number>-900</number>
-           </property>
-           <property name="maximum">
-            <number>900</number>
-           </property>
-           <property name="value">
-            <number>0</number>
-           </property>
-           <property name="orientation">
-            <enum>Qt::Horizontal</enum>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblMaxJ5">
-           <property name="text">
-            <string>90°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QDoubleSpinBox" name="spinJ5">
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-           <property name="suffix">
-            <string>°</string>
-           </property>
-           <property name="decimals">
-            <number>1</number>
-           </property>
-           <property name="minimum">
-            <double>-90.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>90.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>1.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblCurJ5">
-           <property name="text">
-            <string>--.-°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="btnGoJ5">
-           <property name="text">
-            <string>GO</string>
-           </property>
-          </widget>
-         </item>
-        </layout>
-       </item>
-       <item>
-        <layout class="QHBoxLayout" name="rowJ6Layout">
-         <property name="spacing">
-          <number>10</number>
-         </property>
-         <property name="contentsMargins" stdset="0">
-          <number>3</number>
-         </property>
-         <item>
-          <widget class="QLabel" name="lblNumJ6">
-           <property name="text">
-            <string>J6</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblModelJ6">
-           <property name="text">
-            <string>XL330</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblMinJ6">
-           <property name="text">
-            <string>-180°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QSlider" name="sliderJ6">
-           <property name="minimum">
-            <number>-1800</number>
-           </property>
-           <property name="maximum">
-            <number>1800</number>
-           </property>
-           <property name="value">
-            <number>0</number>
-           </property>
-           <property name="orientation">
-            <enum>Qt::Horizontal</enum>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblMaxJ6">
-           <property name="text">
-            <string>180°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QDoubleSpinBox" name="spinJ6">
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-           <property name="suffix">
-            <string>°</string>
-           </property>
-           <property name="decimals">
-            <number>1</number>
-           </property>
-           <property name="minimum">
-            <double>-180.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>180.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>1.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="lblCurJ6">
-           <property name="text">
-            <string>--.-°</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QPushButton" name="btnGoJ6">
-           <property name="text">
-            <string>GO</string>
-           </property>
-          </widget>
-         </item>
-        </layout>
-       </item>
-      </layout>
+      <layout class="QVBoxLayout" name="jointsLayout"/>
      </widget>
     </item>
+
+    <!-- Commands -->
     <item>
      <widget class="QGroupBox" name="grpCommands">
       <property name="title">
        <string>COMMANDS</string>
       </property>
+
       <layout class="QHBoxLayout" name="cmdLayout">
-       <property name="spacing">
-        <number>10</number>
-       </property>
+
        <item>
         <widget class="QPushButton" name="btnHome">
          <property name="text">
-          <string>⌂  HOME (All 0°)</string>
+          <string>GO HOME</string>
          </property>
         </widget>
        </item>
+
+       <item>
+        <widget class="QPushButton" name="btnSetHome">
+         <property name="text">
+          <string>SET HOME</string>
+         </property>
+        </widget>
+       </item>
+
        <item>
         <widget class="QPushButton" name="btnGoAll">
          <property name="text">
-          <string>▶  GO ALL</string>
+          <string>GO ALL</string>
          </property>
         </widget>
        </item>
-       <item>
-        <spacer>
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>0</width>
-           <height>0</height>
-          </size>
-         </property>
-        </spacer>
-       </item>
+
        <item>
         <widget class="QPushButton" name="btnTorque">
          <property name="text">
-          <string>⚠  TORQUE OFF</string>
+          <string>TORQUE OFF</string>
          </property>
         </widget>
        </item>
+
       </layout>
      </widget>
     </item>
+
    </layout>
   </widget>
+
   <widget class="QStatusBar" name="statusbar"/>
  </widget>
+
  <resources/>
  <connections/>
 </ui>
