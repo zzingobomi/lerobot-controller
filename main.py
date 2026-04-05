@@ -16,11 +16,12 @@ from PyQt5.QtWidgets import (
     QFrame,
 )
 from PyQt5.QtCore import QThread, QTimer, pyqtSignal, Qt
-from PyQt5.QtGui import QCloseEvent
+from PyQt5.QtGui import QCloseEvent, QPixmap, QImage
 
 from gui import Ui_MainWindow
 from dynamixel_controller import DynamixelController, JOINT_CONFIG
 from monitor_thread import MonitorThread
+from camera_thread import CameraThread
 
 # ── One Dark palette ───────────────────────────────────────────────────
 BG = "#111318"
@@ -149,6 +150,9 @@ class MainWindow(QMainWindow):
         self._torque_on = False
         self._block = {jn: False for jn in JOINT_CONFIG}
 
+        self._cam_thread: CameraThread | None = None
+        self._last_frame = None
+
         # 관절별 debounce 타이머 (실시간 제어용)
         self._timers: dict[int, QTimer] = {}
         for jn in JOINT_CONFIG:
@@ -165,10 +169,23 @@ class MainWindow(QMainWindow):
         self._home_positions = self._load_home()
 
         self._build_joint_grid()
+        self._init_camera()
         self._connect_signals()
         self.setStyleSheet(STYLE)
         self._refresh_ports()
         self._set_connected(False)
+
+    # ── 카메라 초기화 ─────────────────────────────────────────────────
+    def _init_camera(self):
+        self.ui.lblCamView.setStyleSheet(
+            f"background:{BG}; border:1px solid {BORDER}; border-radius:4px; color:{DIM};"
+        )
+        self.ui.lblCamStatus.setStyleSheet(f"color:{ACCENT}; font-size:11px;")
+        self.ui.lblFps.setStyleSheet(f"color:{DIM}; font-size:11px;")
+
+        self.ui.btnCamOpen.clicked.connect(self._cam_open)
+        self.ui.btnCamClose.clicked.connect(self._cam_close)
+        self.ui.btnCapture.clicked.connect(self._cam_capture)
 
     # ── Home 저장/불러오기 ────────────────────────────────────────────
     def _load_home(self) -> dict[int, float]:
@@ -511,7 +528,77 @@ class MainWindow(QMainWindow):
         self.monitor = None
         self.controller = None
 
+    # ── Camera ──────────────────────────────────────────────────
+    def _cam_open(self):
+        idx = self.ui.spinCamIndex.value()
+        if self._cam_thread and self._cam_thread.isRunning():
+            self._cam_close()
+
+        self._cam_thread = CameraThread(idx)
+        self._cam_thread.frame_ready.connect(self._on_frame)
+        self._cam_thread.fps_updated.connect(self._on_fps)
+        self._cam_thread.error.connect(self._on_cam_error)
+        self._cam_thread.start_camera()
+
+        self.ui.btnCamOpen.setEnabled(False)
+        self.ui.btnCamClose.setEnabled(True)
+        self.ui.btnCapture.setEnabled(True)
+        self.ui.lblCamStatus.setText("● Live")
+        self.ui.lblCamStatus.setStyleSheet(f"color:{GREEN}; font-size:11px;")
+        self.statusBar().showMessage(f"📷 카메라 {idx} 열기 시도 중...")
+
+    def _cam_close(self):
+        if self._cam_thread:
+            self._cam_thread.stop_camera()
+            self._cam_thread = None
+
+        self.ui.lblCamView.clear()
+        self.ui.lblCamView.setText("No Signal")
+        self.ui.btnCamOpen.setEnabled(True)
+        self.ui.btnCamClose.setEnabled(False)
+        self.ui.btnCapture.setEnabled(False)
+        self.ui.lblCamStatus.setText("● Closed")
+        self.ui.lblCamStatus.setStyleSheet(f"color:{ACCENT}; font-size:11px;")
+        self.ui.lblFps.setText("-- FPS")
+        self.statusBar().showMessage("📷 카메라 닫힘")
+
+    def _on_frame(self, qimg: QImage):
+        self._last_frame = qimg
+        pix = QPixmap.fromImage(qimg)
+        scaled = pix.scaled(
+            self.ui.lblCamView.size(),
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        self.ui.lblCamView.setPixmap(scaled)
+
+    def _on_fps(self, fps: float):
+        self.ui.lblFps.setText(f"{fps:.1f} FPS")
+
+    def _on_cam_error(self, msg: str):
+        self.statusBar().showMessage(f"❌ 카메라 오류: {msg}")
+        self._cam_close()
+
+    def _cam_capture(self):
+        if self._cam_thread is None:
+            return
+
+        import cv2, time
+
+        frame = self._cam_thread.capture_frame()
+        if frame is None:
+            self.statusBar().showMessage("❌ 캡처 실패")
+            return
+        ts = time.strftime("%Y%m%d_%H%M%S")
+        path = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), f"capture_{ts}.png"
+        )
+        cv2.imwrite(path, frame)
+        self.statusBar().showMessage(f"📷 저장됨: {path}")
+
+    # ── App Close ──────────────────────────────────────────────────
     def closeEvent(self, event: QCloseEvent):
+        self._cam_close()
         self._disconnect()
         event.accept()
 
