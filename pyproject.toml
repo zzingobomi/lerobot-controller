@@ -1,7 +1,7 @@
 [project]
-name = "robot-controller"
+name = "lerobot-controller"
 version = "0.1.0"
-description = "robot controller project"
+description = "lerobot controller project"
 requires-python = ">=3.10"
 
 dependencies = [
