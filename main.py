@@ -1,6 +1,9 @@
 import sys
 import json
 import os
+from turtle import color
+import cv2
+import numpy as np
 import serial.tools.list_ports
 
 from PyQt5.QtWidgets import (
@@ -18,10 +21,21 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtCore import QThread, QTimer, pyqtSignal, Qt
 from PyQt5.QtGui import QCloseEvent, QPixmap, QImage
 
+from calib_worker import CalibWorker
 from gui import Ui_MainWindow
 from dynamixel_controller import DynamixelController, JOINT_CONFIG
 from monitor_thread import MonitorThread
 from camera_thread import CameraThread
+from calibration_manager import CalibrationManager
+from hori_kinematics import HoriKinematics
+from auto_handeye import AutoHandEyeThread
+from pick_and_place import (
+    PickAndPlaceThread,
+    ColorDetector,
+    CoordinateTransformer,
+    COLOR_PROFILES,
+    PLACE_POSITION,
+)
 
 # ── One Dark palette ───────────────────────────────────────────────────
 BG = "#111318"
@@ -38,6 +52,9 @@ DIM = "#4b5263"
 HOME_FILE = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "home_positions.json"
 )
+
+CALIB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "intrinsic.json")
+HE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hand_eye.json")
 
 STYLE = f"""
 * {{ font-family: 'Segoe UI', 'Malgun Gothic', sans-serif; font-size: 13px; color: {TEXT}; }}
@@ -170,6 +187,9 @@ class MainWindow(QMainWindow):
 
         self._build_joint_grid()
         self._init_camera()
+        self._init_calibration()
+        self._init_kinematics()
+        self._init_pick_place()
         self._connect_signals()
         self.setStyleSheet(STYLE)
         self._refresh_ports()
@@ -186,6 +206,369 @@ class MainWindow(QMainWindow):
         self.ui.btnCamOpen.clicked.connect(self._cam_open)
         self.ui.btnCamClose.clicked.connect(self._cam_close)
         self.ui.btnCapture.clicked.connect(self._cam_capture)
+
+    # ── 캘리브레이션 초기화 ─────────────────────────────────────────────────
+    def _init_calibration(self):
+        self._calib = CalibrationManager()
+        self._calib_frame: cv2.typing.MatLike | None = None
+        self._calib_worker: CalibWorker | None = None
+
+        if self._calib.load_intrinsic(CALIB_FILE):
+            self._update_intrinsic_ui()
+            self.ui.btnAddHESample.setEnabled(True)
+            self.ui.btnAutoHandEye.setEnabled(True)
+            self.statusBar().showMessage("✔ 내부 파라미터 로드됨: intrinsic.json")
+        if self._calib.load_hand_eye(HE_FILE):
+            self._update_he_ui()
+
+        self.ui.lblCalibCamView.setStyleSheet(
+            f"background:{BG}; border:1px solid {BORDER}; border-radius:4px; color:{DIM};"
+        )
+
+        self.ui.spinCbCols.valueChanged.connect(self._on_cb_changed)
+        self.ui.spinCbRows.valueChanged.connect(self._on_cb_changed)
+        self.ui.spinCbSize.valueChanged.connect(self._on_cb_changed)
+
+        self.ui.btnAddSample.clicked.connect(self._calib_add_sample)
+        self.ui.btnClearSamples.clicked.connect(self._calib_clear_samples)
+        self.ui.btnCalcIntrinsic.clicked.connect(self._calib_calc_intrinsic)
+        self.ui.btnAddHESample.clicked.connect(self._calib_add_he_sample)
+        self.ui.btnClearHESamples.clicked.connect(self._calib_clear_he_samples)
+        self.ui.btnCalcHandEye.clicked.connect(self._calib_calc_hand_eye)
+
+        self.ui.btnAutoHandEye.clicked.connect(self._calib_auto_handeye)
+        self.ui.btnStopHandEye.clicked.connect(self._calib_stop_handeye)
+        self._auto_he_thread: AutoHandEyeThread | None = None
+
+        self.ui.tabWidget.currentChanged.connect(self._on_tab_changed)
+
+    def _on_cb_changed(self):
+        self._calib.set_checkerboard(
+            self.ui.spinCbCols.value(),
+            self.ui.spinCbRows.value(),
+            self.ui.spinCbSize.value(),
+        )
+
+    def _on_tab_changed(self, index: int):
+        is_calib = self.ui.tabWidget.widget(index) == self.ui.tabCalibration
+        if is_calib:
+            self._start_calib_worker()
+        else:
+            self._stop_calib_worker()
+
+    def _start_calib_worker(self):
+        if self._calib_worker and self._calib_worker.isRunning():
+            return
+        self._calib_worker = CalibWorker(self._calib)
+        self._calib_worker.result_ready.connect(self._on_calib_result)
+        self._calib_worker.start_worker()
+
+    def _stop_calib_worker(self):
+        if self._calib_worker:
+            self._calib_worker.stop_worker()
+            self._calib_worker = None
+
+    def _on_calib_frame(self, qimg: QImage):
+        if self._calib_worker is None:
+            return
+        if self.ui.tabWidget.currentWidget() != self.ui.tabCalibration:
+            return
+
+        rgb = qimg.convertToFormat(QImage.Format.Format_RGB888)
+        w, h = rgb.width(), rgb.height()
+        ptr = rgb.bits()
+        ptr.setsize(h * w * 3)
+        bgr = cv2.cvtColor(
+            np.frombuffer(ptr, dtype=np.uint8).reshape((h, w, 3)).copy(),
+            cv2.COLOR_RGB2BGR,
+        )
+        self._calib_frame = bgr
+        self._calib_worker.push_frame(bgr)
+
+    def _on_calib_result(self, overlay: np.ndarray, found: bool):
+        if found:
+            self.ui.lblCalibDetect.setText("● 체커보드 감지됨")
+            self.ui.lblCalibDetect.setStyleSheet(f"color:{GREEN}; font-size:11px;")
+            self.ui.btnAddSample.setEnabled(True)
+        else:
+            self.ui.lblCalibDetect.setText("● 감지 안 됨")
+            self.ui.lblCalibDetect.setStyleSheet(f"color:{ACCENT}; font-size:11px;")
+            self.ui.btnAddSample.setEnabled(False)
+
+        ov_rgb = cv2.cvtColor(overlay, cv2.COLOR_BGR2RGB)
+        oh, ow, ch = ov_rgb.shape
+        pix = QPixmap.fromImage(
+            QImage(ov_rgb.data, ow, oh, ch * ow, QImage.Format.Format_RGB888).copy()
+        ).scaled(
+            self.ui.lblCalibCamView.size(),
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        self.ui.lblCalibCamView.setPixmap(pix)
+
+    # ── 내부 캘리브레이션 ──────────────────────────────────────────────────
+    def _calib_add_sample(self):
+        if self._calib_frame is None:
+            return
+        ok = self._calib.add_sample(self._calib_frame)
+        if ok:
+            count = self._calib.sample_count
+            self.ui.lblSampleCount.setText(f"{count} / 20")
+            self.statusBar().showMessage(f"✔ 샘플 추가됨 ({count}장)")
+            if count >= 10:
+                self.ui.btnCalcIntrinsic.setEnabled(True)
+        else:
+            self.statusBar().showMessage("⚠ 체커보드가 감지된 상태에서 추가하세요.")
+
+    def _calib_clear_samples(self):
+        self._calib.clear_samples()
+        self.ui.lblSampleCount.setText("0 / 20")
+        self.ui.btnCalcIntrinsic.setEnabled(False)
+        self.ui.lblIntrinsicResult.setText("결과 없음")
+        self.statusBar().showMessage("샘플 초기화됨")
+
+    def _calib_calc_intrinsic(self):
+        self.statusBar().showMessage("⏳ 캘리브레이션 계산 중...")
+        QApplication.processEvents()
+
+        ok, msg = self._calib.calibrate_intrinsic()
+        if ok:
+            self._calib.save_intrinsic(CALIB_FILE)
+            self._update_intrinsic_ui()
+            self.ui.btnAddHESample.setEnabled(True)
+            self.statusBar().showMessage(
+                f"✔ 내부 캘리브레이션 완료 — {CALIB_FILE} 저장됨"
+            )
+        else:
+            self.ui.lblIntrinsicResult.setText(f"실패: {msg}")
+            self.statusBar().showMessage(f"❌ {msg}")
+
+    def _update_intrinsic_ui(self):
+        if self._calib.K is None:
+            return
+        K = self._calib.K
+        self.ui.lblIntrinsicResult.setText(
+            f"RMS: {self._calib.rms:.4f} px\n"
+            f"fx={K[0,0]:.1f}  fy={K[1,1]:.1f}\n"
+            f"cx={K[0,2]:.1f}  cy={K[1,2]:.1f}"
+        )
+        self.ui.lblIntrinsicResult.setStyleSheet(f"color:{GREEN};")
+
+    # ── 핸드아이 캘리브레이션 ──────────────────────────────────────────────
+    def _calib_add_he_sample(self):
+        if self._calib_frame is None:
+            self.statusBar().showMessage("⚠ 카메라 신호 없음")
+            return
+        if self._calib.K is None:
+            self.statusBar().showMessage("⚠ 내부 캘리브레이션 먼저 완료하세요.")
+            return
+        if not self.controller:
+            self.statusBar().showMessage("⚠ 로봇 연결 필요")
+            return
+        if self._kin is None:
+            self.statusBar().showMessage("⚠ Kinematics 로드 실패")
+            return
+
+        angles = self._get_current_angles()
+        if angles is None:
+            self.statusBar().showMessage("⚠ 관절각 읽기 실패")
+            return
+
+        # FK → R, t (gripper → base)
+        R_g2b, t_g2b = self._kin.fk_for_handeye(*angles)
+
+        if self._calib.add_he_sample(self._calib_frame, R_g2b, t_g2b):
+            n = self._calib.he_sample_count
+            self.ui.lblHESampleCount.setText(f"{n} / 15")
+            self.statusBar().showMessage(
+                f"✔ 핸드아이 샘플 추가 ({n}장)  "
+                f"t=[{t_g2b[0,0]:.1f}, {t_g2b[1,0]:.1f}, {t_g2b[2,0]:.1f}]mm"
+            )
+            if n >= 5:
+                self.ui.btnCalcHandEye.setEnabled(True)
+        else:
+            self.statusBar().showMessage("⚠ 체커보드가 감지된 상태에서 저장하세요.")
+
+    def _calib_clear_he_samples(self):
+        self._calib.clear_he_samples()
+        self.ui.lblHESampleCount.setText("0 / 15")
+        self.ui.btnCalcHandEye.setEnabled(False)
+        self.ui.lblHandEyeResult.setText("결과 없음")
+        self.statusBar().showMessage("핸드아이 샘플 초기화됨")
+
+    def _calib_calc_hand_eye(self):
+        ok, msg = self._calib.calibrate_hand_eye()
+        if ok:
+            self._calib.save_hand_eye(HE_FILE)
+            self._update_he_ui()
+            self.statusBar().showMessage(
+                f"✔ 핸드아이 캘리브레이션 완료 — {HE_FILE} 저장됨"
+            )
+        else:
+            self.ui.lblHandEyeResult.setText(f"실패: {msg}")
+            self.statusBar().showMessage(f"❌ {msg}")
+
+    def _update_he_ui(self):
+        if self._calib.T_cam2ee is None:
+            return
+        t = self._calib.t_cam2ee.flatten()
+        self.ui.lblHandEyeResult.setText(
+            f"계산 완료\nt=[{t[0]:.2f}, {t[1]:.2f}, {t[2]:.2f}] mm"
+        )
+        self.ui.lblHandEyeResult.setStyleSheet(f"color:{GREEN};")
+
+    # ── Auto Hand-Eye Calibration ────────────────────────────────────────────
+
+    def _calib_auto_handeye(self):
+        """자동 핸드아이 캘리브레이션 시작"""
+        if not self.controller:
+            self.statusBar().showMessage("⚠ 로봇 연결 필요")
+            return
+        if self._calib.K is None:
+            self.statusBar().showMessage("⚠ 내부 캘리브레이션 먼저 완료하세요.")
+            return
+        if self._kin is None:
+            self.statusBar().showMessage("⚠ Kinematics 로드 실패")
+            return
+        if self._calib_frame is None:
+            self.statusBar().showMessage("⚠ 카메라 신호 없음")
+            return
+
+        # 기존 샘플 초기화 여부 확인
+        if self._calib.he_sample_count > 0:
+            from PyQt5.QtWidgets import QMessageBox
+
+            ret = QMessageBox.question(
+                self,
+                "확인",
+                f"기존 샘플 {self._calib.he_sample_count}장이 있습니다.\n초기화하고 시작할까요?",
+                QMessageBox.Yes | QMessageBox.No,
+            )
+            if ret == QMessageBox.Yes:
+                self._calib.clear_he_samples()
+                self.ui.lblHESampleCount.setText("0 / 15")
+
+        self._auto_he_thread = AutoHandEyeThread(
+            controller=self.controller,
+            calib_manager=self._calib,
+            kin=self._kin,
+            get_frame_func=lambda: self._calib_frame,
+            move_wait_sec=2.5,
+            detect_timeout_sec=3.0,
+        )
+        self._auto_he_thread.progress.connect(self._on_he_progress)
+        self._auto_he_thread.sample_saved.connect(self._on_he_sample_saved)
+        self._auto_he_thread.pose_failed.connect(self._on_he_pose_failed)
+        self._auto_he_thread.finished_ok.connect(self._on_he_finished_ok)
+        self._auto_he_thread.finished_err.connect(self._on_he_finished_err)
+
+        self.ui.btnAutoHandEye.setEnabled(False)
+        self.ui.btnStopHandEye.setEnabled(True)
+        self._auto_he_thread.start()
+
+    def _calib_stop_handeye(self):
+        if self._auto_he_thread:
+            self._auto_he_thread.stop()
+        self.ui.btnAutoHandEye.setEnabled(True)
+        self.ui.btnStopHandEye.setEnabled(False)
+
+    def _on_he_progress(self, current: int, total: int, msg: str):
+        self.statusBar().showMessage(msg)
+        self.ui.lblHESampleCount.setText(
+            f"{self._calib.he_sample_count} / 15  [{current}/{total}]"
+        )
+
+    def _on_he_sample_saved(self, count: int):
+        self.ui.lblHESampleCount.setText(f"{count} / 15")
+        if count >= 5:
+            self.ui.btnCalcHandEye.setEnabled(True)
+
+    def _on_he_pose_failed(self, idx: int, reason: str):
+        self.statusBar().showMessage(f"⚠ 자세 {idx+1} 건너뜀: {reason}")
+
+    def _on_he_finished_ok(self, total_saved: int):
+        self.ui.btnAutoHandEye.setEnabled(True)
+        self.ui.btnStopHandEye.setEnabled(False)
+        self._auto_he_thread = None
+        self.statusBar().showMessage(
+            f"✔ 자동 수집 완료 — {total_saved}장 저장됨. '핸드아이 계산' 버튼을 누르세요."
+        )
+        if total_saved >= 5:
+            self.ui.btnCalcHandEye.setEnabled(True)
+
+    def _on_he_finished_err(self, msg: str):
+        self.ui.btnAutoHandEye.setEnabled(True)
+        self.ui.btnStopHandEye.setEnabled(False)
+        self._auto_he_thread = None
+        self.statusBar().showMessage(f"❌ 자동 수집 중단: {msg}")
+
+    # ── Kinematics ────────────────────────────────────────────
+    def _init_kinematics(self):
+        try:
+            self._kin = HoriKinematics()
+            self.statusBar().showMessage("✔ Kinematics 로드됨: hori_robot_arm.urdf")
+        except FileNotFoundError as e:
+            self._kin = None
+            self.statusBar().showMessage(f"⚠ Kinematics 로드 실패: {e}")
+
+    def _get_current_angles(self) -> list[float] | None:
+        if not self.controller:
+            return None
+        angles = self.controller.read_all_positions()
+        if angles is None:
+            return None
+        try:
+            return [
+                angles[1],
+                angles[2],
+                angles[3],
+                angles[4],
+                angles[5],
+            ]
+        except (KeyError, TypeError):
+            return None
+
+    def _fk_current(self) -> tuple[list[float], list[float]] | None:
+        if self._kin is None:
+            return None
+        angles = self._get_current_angles()
+        if angles is None:
+            return None
+        pos, _, _ = self._kin.fk(*angles)
+        return pos.tolist(), angles
+
+    def _move_to_xyz(self, x_mm: float, y_mm: float, z_mm: float) -> bool:
+        """
+        목표 XYZ(mm) 로 IK 계산 후 로봇 이동.
+        픽앤플레이스에서 호출.
+        """
+        if self._kin is None or not self.controller:
+            return False
+
+        current = self._get_current_angles() or [0, 0, 0, 0, 0]
+        ok, angles, err = self._kin.ik_from_current(x_mm, y_mm, z_mm, current)
+
+        if not ok:
+            self.statusBar().showMessage(
+                f"❌ IK 실패 — 목표 위치 도달 불가 (오차 {err:.1f}mm)"
+            )
+            return False
+
+        target = {
+            1: angles[0],
+            2: angles[1],
+            3: angles[2],
+            4: angles[3],
+            5: angles[4],
+        }
+        ok2, msg = self.controller.write_positions(target)
+        if ok2:
+            self.statusBar().showMessage(
+                f"→ IK 이동: [{x_mm:.1f}, {y_mm:.1f}, {z_mm:.1f}]mm  오차 {err:.1f}mm"
+            )
+        else:
+            self.statusBar().showMessage(f"❌ 모터 이동 실패: {msg}")
+        return ok2
 
     # ── Home 저장/불러오기 ────────────────────────────────────────────
     def _load_home(self) -> dict[int, float]:
@@ -536,6 +919,8 @@ class MainWindow(QMainWindow):
 
         self._cam_thread = CameraThread(idx)
         self._cam_thread.frame_ready.connect(self._on_frame)
+        self._cam_thread.frame_ready.connect(self._on_calib_frame)
+        self._cam_thread.frame_ready.connect(self._on_pp_frame)
         self._cam_thread.fps_updated.connect(self._on_fps)
         self._cam_thread.error.connect(self._on_cam_error)
         self._cam_thread.start_camera()
@@ -548,6 +933,8 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"📷 카메라 {idx} 열기 시도 중...")
 
     def _cam_close(self):
+        self._stop_calib_worker()
+
         if self._cam_thread:
             self._cam_thread.stop_camera()
             self._cam_thread = None
@@ -596,8 +983,136 @@ class MainWindow(QMainWindow):
         cv2.imwrite(path, frame)
         self.statusBar().showMessage(f"📷 저장됨: {path}")
 
+    # ── Pick and Place ──────────────────────────────────────────────────
+    def _init_pick_place(self):
+        self._pp_frame: cv2.typing.MatLike | None = None
+        self._pp_thread: PickAndPlaceThread | None = None
+        self._detector = ColorDetector(color="red")
+        self._transformer = None
+
+        if os.path.exists(CALIB_FILE) and os.path.exists(HE_FILE):
+            try:
+                self._transformer = CoordinateTransformer(CALIB_FILE, HE_FILE)
+                self.statusBar().showMessage("✔ 픽앤플레이스 준비됨")
+            except Exception as e:
+                self.statusBar().showMessage(f"⚠ 변환 행렬 로드 실패: {e}")
+
+        self.ui.comboColor.addItems(list(COLOR_PROFILES.keys()))
+        self.ui.comboColor.currentTextChanged.connect(self._on_color_changed)
+
+        self.ui.btnPickPlace.clicked.connect(self._start_pick_place)
+        self.ui.btnStopPickPlace.clicked.connect(self._stop_pick_place)
+
+        self.ui.spinPlaceX.setValue(PLACE_POSITION[0])
+        self.ui.spinPlaceY.setValue(PLACE_POSITION[1])
+        self.ui.spinPlaceZ.setValue(PLACE_POSITION[2])
+
+        self.ui.lblPPCamView.setStyleSheet(
+            f"background:{BG}; border:1px solid {BORDER}; border-radius:4px; color:{DIM};"
+        )
+
+    def _on_color_changed(self, color: str):
+        self._detector.set_color(color)
+
+    def _on_pp_frame(self, qimg: QImage):
+        if self.ui.tabWidget.currentWidget() != self.ui.tabPickPlace:
+            return
+        if self._detector is None:
+            return
+
+        rgb = qimg.convertToFormat(QImage.Format.Format_RGB888)
+        w, h = rgb.width(), rgb.height()
+        ptr = rgb.bits()
+        ptr.setsize(h * w * 3)
+        bgr = cv2.cvtColor(
+            np.frombuffer(ptr, dtype=np.uint8).reshape((h, w, 3)).copy(),
+            cv2.COLOR_RGB2BGR,
+        )
+        self._pp_frame = bgr
+
+        objects = self._detector.detect(bgr)
+        overlay = self._detector.draw(bgr, objects)
+
+        ov_rgb = cv2.cvtColor(overlay, cv2.COLOR_BGR2RGB)
+        oh, ow, ch = ov_rgb.shape
+        pix = QPixmap.fromImage(
+            QImage(ov_rgb.data, ow, oh, ch * ow, QImage.Format.Format_RGB888).copy()
+        ).scaled(
+            self.ui.lblPPCamView.size(),
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        self.ui.lblPPCamView.setPixmap(pix)
+
+        if objects:
+            self.ui.lblPPDetect.setText(f"● {len(objects)}개 감지됨")
+            self.ui.lblPPDetect.setStyleSheet(f"color:{GREEN}; font-size:11px;")
+        else:
+            self.ui.lblPPDetect.setText("● 감지 안 됨")
+            self.ui.lblPPDetect.setStyleSheet(f"color:{ACCENT}; font-size:11px;")
+
+    def _start_pick_place(self):
+        if not self.controller:
+            self.statusBar().showMessage("⚠ 로봇 연결 필요")
+            return
+        if self._kin is None:
+            self.statusBar().showMessage("⚠ Kinematics 로드 실패")
+            return
+        if self._transformer is None:
+            self.statusBar().showMessage("⚠ 캘리브레이션 파일 없음")
+            return
+        if self._pp_frame is None:
+            self.statusBar().showMessage("⚠ 카메라 신호 없음")
+            return
+
+        place_pos = (
+            self.ui.spinPlaceX.value(),
+            self.ui.spinPlaceY.value(),
+            self.ui.spinPlaceZ.value(),
+        )
+
+        self._pp_thread = PickAndPlaceThread(
+            controller=self.controller,
+            kin=self._kin,
+            transformer=self._transformer,
+            detector=self._detector,
+            get_frame_func=lambda: self._pp_frame,
+            place_pos=place_pos,
+        )
+        self._pp_thread.status.connect(self.statusBar().showMessage)
+        # self._pp_thread.detected.connect(self._on_pp_detected)
+        self._pp_thread.finished.connect(self._on_pp_finished)
+
+        self.ui.btnPickPlace.setEnabled(False)
+        self.ui.btnStopPickPlace.setEnabled(True)
+        self._pp_thread.start()
+
+    def _stop_pick_place(self):
+        if self._pp_thread:
+            self._pp_thread.stop()
+            self._pp_thread.wait(3000)
+        self.ui.btnPickPlace.setEnabled(True)
+        self.ui.btnStopPickPlace.setEnabled(False)
+
+    # def _on_pp_detected(self, overlay: np.ndarray):
+    #     pass
+
+    def _on_pp_finished(self, success: bool):
+        self.ui.btnPickPlace.setEnabled(True)
+        self.ui.btnStopPickPlace.setEnabled(False)
+        self._pp_thread = None
+        if success:
+            print("픽앤플레이스 성공")
+            # self.statusBar().showMessage("✅ 픽앤플레이스 완료!")
+        else:
+            print("픽앤플레이스 실패 또는 중단")
+            # self.statusBar().showMessage("❌ 픽앤플레이스 실패 또는 중단")
+
     # ── App Close ──────────────────────────────────────────────────
     def closeEvent(self, event: QCloseEvent):
+        if self._pp_thread:
+            self._pp_thread.stop()
+            self._pp_thread.wait(3000)
         self._cam_close()
         self._disconnect()
         event.accept()

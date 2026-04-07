@@ -8,13 +8,13 @@
     <x>0</x>
     <y>0</y>
     <width>1280</width>
-    <height>660</height>
+    <height>720</height>
    </rect>
   </property>
   <property name="minimumSize">
    <size>
     <width>1100</width>
-    <height>580</height>
+    <height>620</height>
    </size>
   </property>
   <property name="windowTitle">
@@ -24,7 +24,7 @@
   <widget class="QWidget" name="centralwidget">
    <layout class="QVBoxLayout" name="rootLayout">
 
-    <!-- ── Header ── -->
+    <!-- Header -->
     <item>
      <layout class="QHBoxLayout" name="headerLayout">
       <item>
@@ -46,7 +46,7 @@
      </layout>
     </item>
 
-    <!-- ── Connection ── -->
+    <!-- Connection -->
     <item>
      <widget class="QGroupBox" name="grpConnection">
       <property name="title"><string>CONNECTION</string></property>
@@ -68,112 +68,407 @@
      </widget>
     </item>
 
-    <!-- ── Main Area : Joints(left) + Camera(right) ── -->
+    <!-- Tab Widget -->
     <item>
-     <widget class="QSplitter" name="mainSplitter">
-      <property name="orientation"><enum>Qt::Horizontal</enum></property>
-      <property name="childrenCollapsible"><bool>false</bool></property>
+     <widget class="QTabWidget" name="tabWidget">
+      <property name="currentIndex"><number>0</number></property>
 
-      <!-- Left : Joint Control -->
-      <widget class="QGroupBox" name="grpJoints">
-       <property name="title"><string>JOINT CONTROL</string></property>
-       <layout class="QVBoxLayout" name="jointsLayout"/>
-      </widget>
-
-      <!-- Right : Camera -->
-      <widget class="QGroupBox" name="grpCamera">
-       <property name="title"><string>CAMERA</string></property>
-       <property name="minimumSize"><size><width>340</width><height>0</height></size></property>
-       <layout class="QVBoxLayout" name="cameraLayout">
-
-        <!-- Camera toolbar -->
+      <!-- Tab 1: Control -->
+      <widget class="QWidget" name="tabControl">
+       <attribute name="title"><string>Control</string></attribute>
+       <layout class="QVBoxLayout" name="tabControlLayout">
         <item>
-         <layout class="QHBoxLayout" name="camToolLayout">
+         <widget class="QSplitter" name="mainSplitter">
+          <property name="orientation"><enum>Qt::Horizontal</enum></property>
+          <property name="childrenCollapsible"><bool>false</bool></property>
 
-          <item>
-           <widget class="QLabel" name="lblCamIndex">
-            <property name="text"><string>Index</string></property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QSpinBox" name="spinCamIndex">
-            <property name="minimum"><number>0</number></property>
-            <property name="maximum"><number>9</number></property>
-            <property name="value"><number>0</number></property>
-            <property name="maximumWidth"><number>50</number></property>
-           </widget>
-          </item>
+          <widget class="QGroupBox" name="grpJoints">
+           <property name="title"><string>JOINT CONTROL</string></property>
+           <layout class="QVBoxLayout" name="jointsLayout"/>
+          </widget>
 
-          <item>
-           <spacer name="camSpacer">
-            <property name="orientation"><enum>Qt::Horizontal</enum></property>
-            <property name="sizeHint" stdset="0"><size><width>10</width><height>20</height></size></property>
-           </spacer>
-          </item>
+          <widget class="QGroupBox" name="grpCamera">
+           <property name="title"><string>CAMERA</string></property>
+           <property name="minimumSize"><size><width>340</width><height>0</height></size></property>
+           <layout class="QVBoxLayout" name="cameraLayout">
+            <item>
+             <layout class="QHBoxLayout" name="camToolLayout">
+              <item><widget class="QLabel" name="lblCamIndex"><property name="text"><string>Index</string></property></widget></item>
+              <item>
+               <widget class="QSpinBox" name="spinCamIndex">
+                <property name="minimum"><number>0</number></property>
+                <property name="maximum"><number>9</number></property>
+                <property name="value"><number>0</number></property>
+                <property name="maximumWidth"><number>50</number></property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="camSpacer">
+                <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                <property name="sizeHint" stdset="0"><size><width>10</width><height>20</height></size></property>
+               </spacer>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btnCamOpen">
+                <property name="text"><string>Open</string></property>
+                <property name="minimumWidth"><number>72</number></property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btnCamClose">
+                <property name="text"><string>Close</string></property>
+                <property name="minimumWidth"><number>72</number></property>
+                <property name="enabled"><bool>false</bool></property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btnCapture">
+                <property name="text"><string>Capture</string></property>
+                <property name="minimumWidth"><number>80</number></property>
+                <property name="enabled"><bool>false</bool></property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <widget class="QLabel" name="lblCamView">
+              <property name="text"><string>No Signal</string></property>
+              <property name="alignment"><set>Qt::AlignCenter</set></property>
+              <property name="minimumSize"><size><width>320</width><height>240</height></size></property>
+             </widget>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="camStatusLayout">
+              <item><widget class="QLabel" name="lblCamStatus"><property name="text"><string>Closed</string></property></widget></item>
+              <item>
+               <spacer name="camStatusSpacer">
+                <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                <property name="sizeHint" stdset="0"><size><width>10</width><height>20</height></size></property>
+               </spacer>
+              </item>
+              <item><widget class="QLabel" name="lblFps"><property name="text"><string>-- FPS</string></property></widget></item>
+             </layout>
+            </item>
+           </layout>
+          </widget>
 
-          <item>
-           <widget class="QPushButton" name="btnCamOpen">
-            <property name="text"><string>▶ Open</string></property>
-            <property name="minimumWidth"><number>72</number></property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QPushButton" name="btnCamClose">
-            <property name="text"><string>■ Close</string></property>
-            <property name="minimumWidth"><number>72</number></property>
-            <property name="enabled"><bool>false</bool></property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QPushButton" name="btnCapture">
-            <property name="text"><string>📷 Capture</string></property>
-            <property name="minimumWidth"><number>80</number></property>
-            <property name="enabled"><bool>false</bool></property>
-           </widget>
-          </item>
-
-         </layout>
-        </item>
-
-        <!-- Camera view label -->
-        <item>
-         <widget class="QLabel" name="lblCamView">
-          <property name="text"><string>No Signal</string></property>
-          <property name="alignment"><set>Qt::AlignCenter</set></property>
-          <property name="scaledContents"><bool>false</bool></property>
-          <property name="minimumSize"><size><width>320</width><height>240</height></size></property>
          </widget>
         </item>
+       </layout>
+      </widget>
 
-        <!-- Status row -->
+      <!-- Tab 2: Calibration -->
+      <widget class="QWidget" name="tabCalibration">
+       <attribute name="title"><string>Calibration</string></attribute>
+       <layout class="QVBoxLayout" name="tabCalibLayout">
         <item>
-         <layout class="QHBoxLayout" name="camStatusLayout">
-          <item>
-           <widget class="QLabel" name="lblCamStatus">
-            <property name="text"><string>● Closed</string></property>
-           </widget>
-          </item>
-          <item>
-           <spacer name="camStatusSpacer">
-            <property name="orientation"><enum>Qt::Horizontal</enum></property>
-            <property name="sizeHint" stdset="0"><size><width>10</width><height>20</height></size></property>
-           </spacer>
-          </item>
-          <item>
-           <widget class="QLabel" name="lblFps">
-            <property name="text"><string>-- FPS</string></property>
-           </widget>
-          </item>
-         </layout>
-        </item>
+         <widget class="QSplitter" name="calibSplitter">
+          <property name="orientation"><enum>Qt::Horizontal</enum></property>
+          <property name="childrenCollapsible"><bool>false</bool></property>
 
+          <!-- 왼쪽: 카메라 뷰 -->
+          <widget class="QGroupBox" name="grpCalibCam">
+           <property name="title"><string>CAMERA VIEW</string></property>
+           <layout class="QVBoxLayout" name="calibCamLayout">
+            <item>
+             <widget class="QLabel" name="lblCalibCamView">
+              <property name="text"><string>No Signal</string></property>
+              <property name="alignment"><set>Qt::AlignCenter</set></property>
+              <property name="minimumSize"><size><width>480</width><height>360</height></size></property>
+             </widget>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="calibCamStatusLayout">
+              <item><widget class="QLabel" name="lblCalibDetect"><property name="text"><string>감지 안 됨</string></property></widget></item>
+              <item>
+               <spacer name="calibCamSpacer">
+                <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                <property name="sizeHint" stdset="0"><size><width>10</width><height>20</height></size></property>
+               </spacer>
+              </item>
+              <item><widget class="QLabel" name="lblCalibFps"><property name="text"><string>-- FPS</string></property></widget></item>
+             </layout>
+            </item>
+           </layout>
+          </widget>
+
+          <!-- 오른쪽: 설정 패널 -->
+          <widget class="QWidget" name="calibRightPanel">
+           <property name="maximumWidth"><number>340</number></property>
+           <layout class="QVBoxLayout" name="calibRightLayout">
+
+            <!-- 1. 카메라 내부 캘리브레이션 -->
+            <item>
+             <widget class="QGroupBox" name="grpIntrinsic">
+              <property name="title"><string>1. CAMERA INTRINSIC</string></property>
+              <layout class="QVBoxLayout" name="intrinsicLayout">
+
+               <item>
+                <layout class="QGridLayout" name="cbGridLayout">
+                 <item row="0" column="0"><widget class="QLabel" name="lblCbCols"><property name="text"><string>Cols (가로 코너)</string></property></widget></item>
+                 <item row="0" column="1">
+                  <widget class="QSpinBox" name="spinCbCols">
+                   <property name="minimum"><number>3</number></property>
+                   <property name="maximum"><number>20</number></property>
+                   <property name="value"><number>9</number></property>
+                  </widget>
+                 </item>
+                 <item row="1" column="0"><widget class="QLabel" name="lblCbRows"><property name="text"><string>Rows (세로 코너)</string></property></widget></item>
+                 <item row="1" column="1">
+                  <widget class="QSpinBox" name="spinCbRows">
+                   <property name="minimum"><number>3</number></property>
+                   <property name="maximum"><number>20</number></property>
+                   <property name="value"><number>6</number></property>
+                  </widget>
+                 </item>
+                 <item row="2" column="0"><widget class="QLabel" name="lblCbSize"><property name="text"><string>칸 크기 (mm)</string></property></widget></item>
+                 <item row="2" column="1">
+                  <widget class="QDoubleSpinBox" name="spinCbSize">
+                   <property name="minimum"><double>1.0</double></property>
+                   <property name="maximum"><double>100.0</double></property>
+                   <property name="value"><double>25.0</double></property>
+                   <property name="singleStep"><double>1.0</double></property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
+
+               <item>
+                <layout class="QHBoxLayout" name="sampleLayout">
+                 <item>
+                  <widget class="QPushButton" name="btnAddSample">
+                   <property name="text"><string>샘플 추가</string></property>
+                   <property name="enabled"><bool>false</bool></property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="btnClearSamples">
+                   <property name="text"><string>초기화</string></property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="lblSampleCount">
+                   <property name="text"><string>0 / 20</string></property>
+                   <property name="alignment"><set>Qt::AlignCenter</set></property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
+
+               <item>
+                <widget class="QPushButton" name="btnCalcIntrinsic">
+                 <property name="text"><string>캘리브레이션 계산</string></property>
+                 <property name="enabled"><bool>false</bool></property>
+                </widget>
+               </item>
+
+               <item>
+                <widget class="QLabel" name="lblIntrinsicResult">
+                 <property name="text"><string>결과 없음</string></property>
+                 <property name="wordWrap"><bool>true</bool></property>
+                </widget>
+               </item>
+
+              </layout>
+             </widget>
+            </item>
+
+            <!-- 2. 핸드아이 캘리브레이션 -->
+            <item>
+             <widget class="QGroupBox" name="grpHandEye">
+              <property name="title"><string>2. HAND-EYE (TCP to CAM)</string></property>
+              <layout class="QVBoxLayout" name="handEyeLayout">
+
+               <item>
+                <widget class="QLabel" name="lblHandEyeGuide">
+                 <property name="text"><string>로봇을 여러 자세로 이동 후 자세를 저장하세요.</string></property>
+                 <property name="wordWrap"><bool>true</bool></property>
+                </widget>
+               </item>
+
+               <item>
+                <layout class="QHBoxLayout" name="heSampleLayout">
+                 <item>
+                  <widget class="QPushButton" name="btnAddHESample">
+                   <property name="text"><string>자세 저장</string></property>
+                   <property name="enabled"><bool>false</bool></property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="btnClearHESamples">
+                   <property name="text"><string>초기화</string></property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLabel" name="lblHESampleCount">
+                   <property name="text"><string>0 / 15</string></property>
+                   <property name="alignment"><set>Qt::AlignCenter</set></property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
+
+               <!-- 자동 수집 버튼 -->
+               <item>
+                <layout class="QHBoxLayout" name="heAutoLayout">
+                 <item>
+                  <widget class="QPushButton" name="btnAutoHandEye">
+                   <property name="text"><string>▶ 자동 수집</string></property>
+                   <property name="enabled"><bool>false</bool></property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QPushButton" name="btnStopHandEye">
+                   <property name="text"><string>■ 중단</string></property>
+                   <property name="enabled"><bool>false</bool></property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
+
+               <item>
+                <widget class="QPushButton" name="btnCalcHandEye">
+                 <property name="text"><string>핸드아이 계산</string></property>
+                 <property name="enabled"><bool>false</bool></property>
+                </widget>
+               </item>
+
+               <item>
+                <widget class="QLabel" name="lblHandEyeResult">
+                 <property name="text"><string>결과 없음 (내부 캘리브레이션 먼저 완료 필요)</string></property>
+                 <property name="wordWrap"><bool>true</bool></property>
+                </widget>
+               </item>
+
+              </layout>
+             </widget>
+            </item>
+
+            <item>
+             <spacer name="calibBottomSpacer">
+              <property name="orientation"><enum>Qt::Vertical</enum></property>
+              <property name="sizeHint" stdset="0"><size><width>20</width><height>40</height></size></property>
+             </spacer>
+            </item>
+
+           </layout>
+          </widget>
+
+         </widget>
+        </item>
+       </layout>
+      </widget>
+
+      <!-- Tab 3: Pick & Place -->
+      <widget class="QWidget" name="tabPickPlace">
+       <attribute name="title"><string>Pick &amp; Place</string></attribute>
+       <layout class="QVBoxLayout" name="tabPPLayout">
+        <item>
+         <widget class="QSplitter" name="ppSplitter">
+          <property name="orientation"><enum>Qt::Horizontal</enum></property>
+          <property name="childrenCollapsible"><bool>false</bool></property>
+
+          <widget class="QGroupBox" name="grpPPCam">
+           <property name="title"><string>DETECTION VIEW</string></property>
+           <layout class="QVBoxLayout" name="ppCamLayout">
+            <item>
+             <widget class="QLabel" name="lblPPCamView">
+              <property name="text"><string>No Signal</string></property>
+              <property name="alignment"><set>Qt::AlignCenter</set></property>
+              <property name="minimumSize"><size><width>480</width><height>360</height></size></property>
+             </widget>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="ppDetectStatusLayout">
+              <item><widget class="QLabel" name="lblPPDetect"><property name="text"><string>감지 안 됨</string></property></widget></item>
+              <item>
+               <spacer name="ppDetectSpacer">
+                <property name="orientation"><enum>Qt::Horizontal</enum></property>
+                <property name="sizeHint" stdset="0"><size><width>10</width><height>20</height></size></property>
+               </spacer>
+              </item>
+             </layout>
+            </item>
+           </layout>
+          </widget>
+
+          <widget class="QWidget" name="ppRightPanel">
+           <property name="maximumWidth"><number>280</number></property>
+           <layout class="QVBoxLayout" name="ppRightLayout">
+
+            <item>
+             <widget class="QGroupBox" name="grpPPColor">
+              <property name="title"><string>DETECTION</string></property>
+              <layout class="QGridLayout" name="ppColorGrid">
+               <item row="0" column="0"><widget class="QLabel" name="lblColor"><property name="text"><string>감지 색상</string></property></widget></item>
+               <item row="0" column="1"><widget class="QComboBox" name="comboColor"/></item>
+              </layout>
+             </widget>
+            </item>
+
+            <item>
+             <widget class="QGroupBox" name="grpPlacePos">
+              <property name="title"><string>PLACE POSITION (mm)</string></property>
+              <layout class="QGridLayout" name="placePosGrid">
+               <item row="0" column="0"><widget class="QLabel" name="lblPlaceX"><property name="text"><string>X</string></property></widget></item>
+               <item row="0" column="1">
+                <widget class="QDoubleSpinBox" name="spinPlaceX">
+                 <property name="minimum"><double>-500.0</double></property>
+                 <property name="maximum"><double>500.0</double></property>
+                 <property name="value"><double>150.0</double></property>
+                </widget>
+               </item>
+               <item row="1" column="0"><widget class="QLabel" name="lblPlaceY"><property name="text"><string>Y</string></property></widget></item>
+               <item row="1" column="1">
+                <widget class="QDoubleSpinBox" name="spinPlaceY">
+                 <property name="minimum"><double>-500.0</double></property>
+                 <property name="maximum"><double>500.0</double></property>
+                 <property name="value"><double>100.0</double></property>
+                </widget>
+               </item>
+               <item row="2" column="0"><widget class="QLabel" name="lblPlaceZ"><property name="text"><string>Z</string></property></widget></item>
+               <item row="2" column="1">
+                <widget class="QDoubleSpinBox" name="spinPlaceZ">
+                 <property name="minimum"><double>-1500.0</double></property>
+                 <property name="maximum"><double>500.0</double></property>
+                 <property name="value"><double>-800.0</double></property>
+                </widget>
+               </item>
+              </layout>
+             </widget>
+            </item>
+
+            <item>
+             <widget class="QPushButton" name="btnPickPlace">
+              <property name="text"><string>▶ 픽앤플레이스 시작</string></property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="btnStopPickPlace">
+              <property name="text"><string>■ 중단</string></property>
+              <property name="enabled"><bool>false</bool></property>
+             </widget>
+            </item>
+
+            <item>
+             <spacer name="ppBottomSpacer">
+              <property name="orientation"><enum>Qt::Vertical</enum></property>
+              <property name="sizeHint" stdset="0"><size><width>20</width><height>40</height></size></property>
+             </spacer>
+            </item>
+
+           </layout>
+          </widget>
+
+         </widget>
+        </item>
        </layout>
       </widget>
 
      </widget>
     </item>
 
-    <!-- ── Commands ── -->
+    <!-- Commands -->
     <item>
      <widget class="QGroupBox" name="grpCommands">
       <property name="title"><string>COMMANDS</string></property>

@@ -1,0 +1,80 @@
+이 로그대로 행동했을때 IK 자세가 이상하다.. 완전 위로 뻗은 느낌
+뭔가 mink, pink 같은 optimization IK 적용해야 하나?
+
+
+2026-04-07 22:02:47,754 [INFO] 
+
+2026-04-07 22:02:47,754 [INFO] [INIT] PickAndPlaceThread initialized
+2026-04-07 22:02:47,756 [INFO] [RUN] Pick and place started
+2026-04-07 22:02:47,759 [INFO] [VISION] Detected object at pixel: (397, 284) area=39972.5
+2026-04-07 22:02:47,767 [INFO] [VISION] Transformed base position: [140.18213553 -21.43437969   0.        ]
+2026-04-07 22:02:47,767 [INFO] [RUN] Final target position: [140.18213553 -21.43437969   0.        ]
+2026-04-07 22:02:47,767 [INFO] [RUN] Opening gripper
+2026-04-07 22:02:48,268 [INFO] [RUN] Approaching object
+2026-04-07 22:02:48,268 [INFO] [MOVE] Target XYZ: (140.18, -21.43, 20.00)
+2026-04-07 22:02:48,276 [INFO] [MOVE] Current angles: [-1.0, 18.5, -34.2, 70.9, 20.2]
+2026-04-07 22:02:48,294 [INFO] [MOVE] IK result angles: [np.float64(-8.69340955596364), np.float64(19.5615327855583), np.float64(-31.676880504668926), np.float64(74.30263072536471), np.float64(20.2)]
+2026-04-07 22:02:48,294 [INFO] [MOVE] FK predicted pos: [140.18213544 -21.43437934  19.99999898]
+2026-04-07 22:02:48,294 [INFO] [MOVE] FK error: 0.00 mm
+2026-04-07 22:02:48,295 [INFO] [MOVE] Command sent to motors
+2026-04-07 22:02:51,349 [WARNING] [MOVE] 목표 각도 도달 실패 (timeout)
+2026-04-07 22:02:51,355 [INFO] [MOVE] Actual motor angles: [-7.9, 18.5, -30.6, 74.4, 20.2]
+2026-04-07 22:02:51,356 [INFO] [MOVE] FK actual pos: [139.12214729 -19.30479323  18.0529729 ]
+2026-04-07 22:02:51,356 [INFO] [MOVE] Real error: 3.07 mm
+2026-04-07 22:02:51,356 [INFO] [RUN] Moving to object position
+2026-04-07 22:02:51,356 [INFO] [MOVE] Target XYZ: (140.18, -21.43, 0.00)
+2026-04-07 22:02:51,362 [INFO] [MOVE] Current angles: [-7.9, 18.5, -30.6, 74.4, 20.2]
+2026-04-07 22:02:51,381 [INFO] [MOVE] IK result angles: [np.float64(-8.693410033979463), np.float64(21.654804861125122), np.float64(-24.462618079785127), np.float64(67.13753992827982), np.float64(20.2)]
+2026-04-07 22:02:51,382 [INFO] [MOVE] FK predicted pos: [ 1.40182137e+02 -2.14343809e+01  2.01935695e-06]
+2026-04-07 22:02:51,383 [INFO] [MOVE] FK error: 0.00 mm
+2026-04-07 22:02:51,383 [INFO] [MOVE] Command sent to motors
+2026-04-07 22:02:54,422 [WARNING] [MOVE] 목표 각도 도달 실패 (timeout)
+2026-04-07 22:02:54,428 [INFO] [MOVE] Actual motor angles: [-7.9, 18.5, -30.6, 74.4, 20.2]
+2026-04-07 22:02:54,429 [INFO] [MOVE] FK actual pos: [139.12214729 -19.30479323  18.0529729 ]
+2026-04-07 22:02:54,429 [INFO] [MOVE] Real error: 18.21 mm
+2026-04-07 22:02:54,429 [INFO] [RUN] Closing gripper to grasp object
+2026-04-07 22:02:55,231 [INFO] [RUN] Lifting object
+2026-04-07 22:02:55,231 [INFO] [MOVE] Target XYZ: (140.18, -21.43, -50.00)
+2026-04-07 22:02:55,236 [INFO] [MOVE] Current angles: [-7.9, 18.5, -30.6, 74.4, 20.2]
+2026-04-07 22:02:55,255 [INFO] [MOVE] IK result angles: [np.float64(-8.693410434154597), np.float64(27.82360543107892), np.float64(-2.409654351909841), np.float64(36.76560112371492), np.float64(20.2)]
+2026-04-07 22:02:55,256 [INFO] [MOVE] FK predicted pos: [140.18213399 -21.43438132 -49.99999762]
+2026-04-07 22:02:55,256 [INFO] [MOVE] FK error: 0.00 mm
+2026-04-07 22:02:55,256 [INFO] [MOVE] Command sent to motors
+2026-04-07 22:02:58,296 [WARNING] [MOVE] 목표 각도 도달 실패 (timeout)
+2026-04-07 22:02:58,304 [INFO] [MOVE] Actual motor angles: [-8.0, 26.3, -4.0, 36.5, 20.1]
+2026-04-07 22:02:58,305 [INFO] [MOVE] FK actual pos: [148.98047084 -20.93783973 -41.48394801]
+2026-04-07 22:02:58,305 [INFO] [MOVE] Real error: 12.25 mm
+2026-04-07 22:02:58,305 [INFO] [RUN] Moving to place position
+2026-04-07 22:02:58,305 [INFO] [MOVE] Target XYZ: (150.00, -100.00, -50.00)
+2026-04-07 22:02:58,312 [INFO] [MOVE] Current angles: [-8.0, 26.4, -4.0, 36.5, 20.1]
+2026-04-07 22:02:58,351 [INFO] [MOVE] IK result angles: [np.float64(-33.69006796139279), np.float64(79.34183689047966), np.float64(-0.09638279246425915), np.float64(-37.430327313612594), np.float64(20.1)]
+2026-04-07 22:02:58,352 [INFO] [MOVE] FK predicted pos: [ 149.99999859 -100.0000007   -49.99999819]
+2026-04-07 22:02:58,352 [INFO] [MOVE] FK error: 0.00 mm
+2026-04-07 22:02:58,352 [INFO] [MOVE] Command sent to motors
+2026-04-07 22:03:01,398 [WARNING] [MOVE] 목표 각도 도달 실패 (timeout)
+2026-04-07 22:03:01,405 [INFO] [MOVE] Actual motor angles: [-32.4, 74.8, -2.6, -26.2, 20.0]
+2026-04-07 22:03:01,406 [INFO] [MOVE] FK actual pos: [151.32361529 -96.03288643 -53.97124725]
+2026-04-07 22:03:01,406 [INFO] [MOVE] Real error: 5.77 mm
+2026-04-07 22:03:01,406 [INFO] [MOVE] Target XYZ: (150.00, -100.00, 0.00)
+2026-04-07 22:03:01,412 [INFO] [MOVE] Current angles: [-32.4, 74.9, -2.6, -26.3, 20.0]
+2026-04-07 22:03:01,426 [INFO] [MOVE] IK result angles: [np.float64(-33.633525654861636), np.float64(1.1421243980612037), np.float64(-0.1819100756580977), np.float64(35.97722645689417), np.float64(20.0)]
+2026-04-07 22:03:01,426 [INFO] [MOVE] FK predicted pos: [ 1.50196997e+02 -9.99173756e+01 -1.32345231e-01]
+2026-04-07 22:03:01,427 [INFO] [MOVE] FK error: 0.25 mm
+2026-04-07 22:03:01,427 [INFO] [MOVE] Command sent to motors
+2026-04-07 22:03:04,472 [WARNING] [MOVE] 목표 각도 도달 실패 (timeout)
+2026-04-07 22:03:04,478 [INFO] [MOVE] Actual motor angles: [-32.5, 23.0, -0.2, 25.7, 20.0]
+2026-04-07 22:03:04,479 [INFO] [MOVE] FK actual pos: [141.47719559 -90.13091389 -31.72733889]
+2026-04-07 22:03:04,479 [INFO] [MOVE] Real error: 34.30 mm
+2026-04-07 22:03:04,479 [INFO] [RUN] Releasing object
+2026-04-07 22:03:05,481 [INFO] [RUN] Returning to home position
+2026-04-07 22:03:05,481 [INFO] [MOVE] Target XYZ: (150.00, 0.00, 0.00)
+2026-04-07 22:03:05,487 [INFO] [MOVE] Current angles: [-32.5, 3.3, 0.8, 36.1, 20.1]
+2026-04-07 22:03:05,505 [INFO] [MOVE] IK result angles: [np.float64(2.5655626475732524e-07), np.float64(10.437085657507804), np.float64(-16.819122254024574), np.float64(62.11540428335395), np.float64(20.1)]
+2026-04-07 22:03:05,505 [INFO] [MOVE] FK predicted pos: [ 1.50000002e+02  6.71662738e-07 -1.97223808e-06]
+2026-04-07 22:03:05,506 [INFO] [MOVE] FK error: 0.00 mm
+2026-04-07 22:03:05,506 [INFO] [MOVE] Command sent to motors
+2026-04-07 22:03:08,557 [WARNING] [MOVE] 목표 각도 도달 실패 (timeout)
+2026-04-07 22:03:08,562 [INFO] [MOVE] Actual motor angles: [-1.2, 8.8, -10.9, 62.6, 20.3]
+2026-04-07 22:03:08,563 [INFO] [MOVE] FK actual pos: [138.86528702  -2.9088131  -19.25552073]
+2026-04-07 22:03:08,563 [INFO] [MOVE] Real error: 22.43 mm
+2026-04-07 22:03:08,563 [INFO] [RUN] Pick and place completed

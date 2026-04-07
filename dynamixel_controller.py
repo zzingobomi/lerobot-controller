@@ -5,6 +5,8 @@ ADDR_TORQUE_ENABLE = 64
 ADDR_OPERATING_MODE = 11
 ADDR_GOAL_POSITION = 116
 ADDR_PRESENT_POSITION = 132
+ADDR_PROFILE_VELOCITY = 112
+ADDR_PROFILE_ACCELERATION = 108
 
 LEN_GOAL_POSITION = 4
 LEN_PRESENT_POSITION = 4
@@ -19,12 +21,15 @@ ENCODER_RESOLUTION = 4096
 CENTER_POSITION = 2048
 DEGREES_PER_REVOLUTION = 360.0
 
+ACCELETION_SPEED = 3  # 낮을수록 천천히 가속
+VELOCITY_SPEED = 15  # 낮을수록 천천히 이동
+
 # 관절별 모터 ID 및 각도 제한 정의
 JOINT_CONFIG = {
-    1: {"id": 1, "model": "XL430", "min_angle": -180.0, "max_angle": 180.0},
-    2: {"id": 2, "model": "XL430", "min_angle": -180.0, "max_angle": 180.0},
-    3: {"id": 3, "model": "XL430", "min_angle": -180.0, "max_angle": 180.0},
-    4: {"id": 4, "model": "XL330", "min_angle": -180.0, "max_angle": 180.0},
+    1: {"id": 1, "model": "XL430", "min_angle": -90.0, "max_angle": 90.0},
+    2: {"id": 2, "model": "XL430", "min_angle": 0, "max_angle": 90.0},
+    3: {"id": 3, "model": "XL430", "min_angle": -90.0, "max_angle": 0},
+    4: {"id": 4, "model": "XL330", "min_angle": -90.0, "max_angle": 90.0},
     5: {"id": 5, "model": "XL330", "min_angle": -180.0, "max_angle": 180.0},
     6: {"id": 6, "model": "XL330", "min_angle": -180.0, "max_angle": 180.0},
 }
@@ -112,6 +117,19 @@ class DynamixelController:
                     dxl_id,
                     ADDR_OPERATING_MODE,
                     OPERATING_MODE_POSITION,
+                )
+                # ★ 속도/가속도 제한 추가
+                self.packet_handler.write4ByteTxRx(
+                    self.port_handler,
+                    dxl_id,
+                    ADDR_PROFILE_ACCELERATION,
+                    ACCELETION_SPEED,
+                )
+                self.packet_handler.write4ByteTxRx(
+                    self.port_handler,
+                    dxl_id,
+                    ADDR_PROFILE_VELOCITY,
+                    VELOCITY_SPEED,
                 )
                 self.torque_on(dxl_id)
             return True, "모터 초기화 완료"

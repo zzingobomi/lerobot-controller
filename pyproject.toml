@@ -10,6 +10,8 @@ dependencies = [
   "pyqt5==5.15.10",
   "pyqt5-qt5==5.15.2",
   "opencv-python>=4.13.0.92",
+  "ikpy>=3.4.2",
+  "matplotlib>=3.10.8",
 ]
 
 [tool.uv]
